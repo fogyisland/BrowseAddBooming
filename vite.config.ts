@@ -1,31 +1,19 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
-import { copyFileSync, mkdirSync, existsSync, readFileSync, writeFileSync } from 'fs'
+import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'fs'
 
-function copyStaticFiles() {
+function createSidePanelAndFixPaths() {
   return {
-    name: 'copy-static-files',
+    name: 'create-sidepanel-and-fix-paths',
     closeBundle() {
       const distDir = resolve(__dirname, 'dist')
-      const publicDir = resolve(__dirname, 'public')
 
       if (!existsSync(distDir)) {
         mkdirSync(distDir, { recursive: true })
       }
 
-      // 复制静态文件
-      copyFileSync(
-        resolve(publicDir, 'manifest.json'),
-        resolve(distDir, 'manifest.json')
-      )
-
-      copyFileSync(
-        resolve(publicDir, 'background.js'),
-        resolve(distDir, 'background.js')
-      )
-
-      // 读取构建后的 index.html 来获取正确的资源路径
+      // 读取构建后的 index.html 来获取正确的资源路径（public/ 下文件已由 Vite 自动复制）
       const indexHtml = readFileSync(resolve(distDir, 'index.html'), 'utf-8')
 
       // 从构建后的HTML中提取JS和CSS路径 (转为相对路径)
@@ -57,8 +45,7 @@ function copyStaticFiles() {
       )
 
       // 修复 index.html 中的路径
-      let indexHtmlContent = readFileSync(resolve(distDir, 'index.html'), 'utf-8')
-      indexHtmlContent = indexHtmlContent
+      const indexHtmlContent = indexHtml
         .replace(/src="\/assets\//g, 'src="assets/')
         .replace(/href="\/assets\//g, 'href="assets/')
         .replace(/crossorigin /g, '')
@@ -70,7 +57,7 @@ function copyStaticFiles() {
 export default defineConfig({
   plugins: [
     react(),
-    copyStaticFiles()
+    createSidePanelAndFixPaths()
   ],
   resolve: {
     alias: {

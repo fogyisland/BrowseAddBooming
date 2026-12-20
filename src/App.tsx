@@ -17,8 +17,10 @@ import EmailHeaderParser from './components/EmailHeaderParser'
 import DomainLookup from './components/DomainLookup'
 import WhoisLookup from './components/WhoisLookup'
 import DataParser from './components/DataParser'
+import NetworkAnalyzer from './components/NetworkAnalyzer'
+import ResourceAnalyzer from './components/ResourceAnalyzer'
 
-type PopupView = 'popup' | 'settings' | 'analysis' | 'optimizer' | 'generator' | 'link' | 'pageinfo' | 'extractor' | 'videosniffer' | 'adminsniffer' | 'securityanalyzer' | 'urldecoder' | 'emailheaderparser' | 'domainlookup' | 'whoislookup' | 'dataparser'
+type PopupView = 'popup' | 'settings' | 'analysis' | 'optimizer' | 'generator' | 'network' | 'resource' | 'link' | 'pageinfo' | 'extractor' | 'videosniffer' | 'adminsniffer' | 'securityanalyzer' | 'urldecoder' | 'emailheaderparser' | 'domainlookup' | 'whoislookup' | 'dataparser'
 
 function AppContent() {
   const [currentView, setCurrentView] = useState<PopupView>('popup')
@@ -41,6 +43,27 @@ function AppContent() {
     if (view === 'settings') {
       setCurrentView('settings')
     }
+
+    // 检查右键菜单或快捷键传入的目标视图
+    const consumePendingView = async () => {
+      try {
+        const pending = await chrome.storage.local.get(['pendingView', 'pendingViewTimestamp'])
+        const isFresh = pending.pendingViewTimestamp && (Date.now() - pending.pendingViewTimestamp < 10000)
+        if (pending.pendingView && isFresh) {
+          await chrome.storage.local.remove(['pendingView', 'pendingViewTimestamp'])
+          if (pending.pendingView === 'analysis') {
+            await handleAnalyzePage()
+          } else if (pending.pendingView === 'optimizer') {
+            await handleOptimizeText()
+          } else if (pending.pendingView === 'generator' || pending.pendingView === 'settings') {
+            setCurrentView(pending.pendingView)
+          }
+        }
+      } catch (e) {
+        console.error('Failed to consume pending view:', e)
+      }
+    }
+    consumePendingView()
 
     // 尝试获取当前页面的选中文本（优先从缓存读取，缓存来自右键菜单）
     const getInitialSelection = async () => {
@@ -240,6 +263,14 @@ function AppContent() {
 
   const handleOpenDataParser = () => {
     setCurrentView('dataparser')
+  }
+
+  const handleOpenNetworkAnalyzer = () => {
+    setCurrentView('network')
+  }
+
+  const handleOpenResourceAnalyzer = () => {
+    setCurrentView('resource')
   }
 
   // 在当前光标位置插入文本
@@ -443,7 +474,15 @@ function AppContent() {
           onOpenDomainLookup={handleOpenDomainLookup}
           onOpenWhoisLookup={handleOpenWhoisLookup}
           onOpenDataParser={handleOpenDataParser}
+          onOpenNetworkAnalyzer={handleOpenNetworkAnalyzer}
+          onOpenResourceAnalyzer={handleOpenResourceAnalyzer}
         />
+      )}
+      {currentView === 'network' && (
+        <NetworkAnalyzer onBack={() => setCurrentView('popup')} />
+      )}
+      {currentView === 'resource' && (
+        <ResourceAnalyzer onBack={() => setCurrentView('popup')} />
       )}
       {currentView === 'link' && (
         <LinkAnalyzer onBack={() => setCurrentView('popup')} />

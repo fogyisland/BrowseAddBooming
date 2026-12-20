@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useLanguage } from '../i18n'
 
 interface PageInfo {
   url: string
@@ -26,6 +27,7 @@ interface PageInfoProps {
 }
 
 export default function PageInfo({ onBack }: PageInfoProps) {
+  const { t } = useLanguage()
   const [info, setInfo] = useState<PageInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<'basic' | 'screen' | 'device'>('basic')
@@ -94,53 +96,53 @@ export default function PageInfo({ onBack }: PageInfoProps) {
           <div className="text-sm break-all">{info.url}</div>
         </div>
         <div className="p-3 bg-gray-50 rounded-lg">
-          <div className="text-xs text-gray-500 mb-1">页面标题</div>
+          <div className="text-xs text-gray-500 mb-1">{'页面标题'}</div>
           <div className="text-sm">{info.title}</div>
         </div>
         <div className="p-3 bg-gray-50 rounded-lg">
-          <div className="text-xs text-gray-500 mb-1">域名</div>
+          <div className="text-xs text-gray-500 mb-1">{'域名'}</div>
           <div className="text-sm">{info.domain}</div>
         </div>
         <div className="p-3 bg-gray-50 rounded-lg">
-          <div className="text-xs text-gray-500 mb-1">协议</div>
+          <div className="text-xs text-gray-500 mb-1">{'协议'}</div>
           <div className="text-sm">{info.protocol}</div>
         </div>
         <div className="p-3 bg-gray-50 rounded-lg">
           <div className="flex justify-between items-center mb-1">
-            <div className="text-xs text-gray-500">UserAgent</div>
+            <div className="text-xs text-gray-500">{t.userAgent}</div>
             <button
               onClick={() => copyToClipboard(info.userAgent)}
               className="text-xs text-blue-500 hover:text-blue-700"
             >
-              复制
+              {t.copy}
             </button>
           </div>
           <div className="text-xs break-all text-gray-600">{info.userAgent}</div>
         </div>
         <div className="p-3 bg-gray-50 rounded-lg">
-          <div className="text-xs text-gray-500 mb-1">语言</div>
+          <div className="text-xs text-gray-500 mb-1">{t.language}</div>
           <div className="text-sm">{info.language}</div>
         </div>
         <div className="p-3 bg-gray-50 rounded-lg">
           <div className="flex justify-between items-center mb-1">
-            <div className="text-xs text-gray-500">Referrer</div>
+            <div className="text-xs text-gray-500">{t.referrer}</div>
             <button
               onClick={() => copyToClipboard(info.referrer)}
               className="text-xs text-blue-500 hover:text-blue-700"
             >
-              复制
+              {t.copy}
             </button>
           </div>
           <div className="text-xs break-all text-gray-600">{info.referrer}</div>
         </div>
         <div className="p-3 bg-gray-50 rounded-lg">
           <div className="flex justify-between items-center mb-1">
-            <div className="text-xs text-gray-500">Cookies</div>
+            <div className="text-xs text-gray-500">{t.cookies}</div>
             <button
               onClick={() => copyToClipboard(info.cookies)}
               className="text-xs text-blue-500 hover:text-blue-700"
             >
-              复制
+              {t.copy}
             </button>
           </div>
           <div className="text-xs break-all text-gray-600 max-h-24 overflow-auto">{info.cookies}</div>
@@ -154,25 +156,25 @@ export default function PageInfo({ onBack }: PageInfoProps) {
     return (
       <div className="space-y-3">
         <div className="p-3 bg-gray-50 rounded-lg">
-          <div className="text-xs text-gray-500 mb-1">屏幕分辨率</div>
+          <div className="text-xs text-gray-500 mb-1">{t.screenResolution}</div>
           <div className="text-sm">{info.screenWidth} x {info.screenHeight}</div>
         </div>
         <div className="p-3 bg-gray-50 rounded-lg">
-          <div className="text-xs text-gray-500 mb-1">视口大小</div>
+          <div className="text-xs text-gray-500 mb-1">{t.viewportSize}</div>
           <div className="text-sm">{info.viewportWidth} x {info.viewportHeight}</div>
         </div>
         <div className="p-3 bg-gray-50 rounded-lg">
-          <div className="text-xs text-gray-500 mb-1">在线状态</div>
+          <div className="text-xs text-gray-500 mb-1">{t.onlineStatus}</div>
           <div className="text-sm">
             {info.online ? (
-              <span className="text-green-600">在线</span>
+              <span className="text-green-600">{t.online}</span>
             ) : (
-              <span className="text-red-600">离线</span>
+              <span className="text-red-600">{t.offline}</span>
             )}
           </div>
         </div>
         <div className="p-3 bg-gray-50 rounded-lg">
-          <div className="text-xs text-gray-500 mb-1">网络类型</div>
+          <div className="text-xs text-gray-500 mb-1">{t.networkType}</div>
           <div className="text-sm">{info.connectionType}</div>
         </div>
       </div>
@@ -184,19 +186,19 @@ export default function PageInfo({ onBack }: PageInfoProps) {
     return (
       <div className="space-y-3">
         <div className="p-3 bg-gray-50 rounded-lg">
-          <div className="text-xs text-gray-500 mb-1">平台</div>
+          <div className="text-xs text-gray-500 mb-1">{t.platform}</div>
           <div className="text-sm">{info.platform}</div>
         </div>
         <div className="p-3 bg-gray-50 rounded-lg">
-          <div className="text-xs text-gray-500 mb-1">CPU核心数</div>
+          <div className="text-xs text-gray-500 mb-1">{t.cpuCores}</div>
           <div className="text-sm">{info.hardwareConcurrency} 核</div>
         </div>
         <div className="p-3 bg-gray-50 rounded-lg">
-          <div className="text-xs text-gray-500 mb-1">设备内存</div>
+          <div className="text-xs text-gray-500 mb-1">{t.deviceMemory}</div>
           <div className="text-sm">{info.deviceMemory ? `${info.deviceMemory} GB` : '未知'}</div>
         </div>
         <div className="p-3 bg-gray-50 rounded-lg">
-          <div className="text-xs text-gray-500 mb-1">Do Not Track</div>
+          <div className="text-xs text-gray-500 mb-1">{t.doNotTrack}</div>
           <div className="text-sm">{info.doNotTrack}</div>
         </div>
       </div>
@@ -208,7 +210,7 @@ export default function PageInfo({ onBack }: PageInfoProps) {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           <button onClick={onBack} className="text-gray-500 hover:text-gray-700 text-xl">←</button>
-          <h2 className="text-lg font-semibold">页面信息</h2>
+          <h2 className="text-lg font-semibold">{t.pageInfoTitle || t.pageInfo}</h2>
         </div>
         <button
           onClick={analyzePageInfo}
@@ -221,7 +223,7 @@ export default function PageInfo({ onBack }: PageInfoProps) {
       </div>
 
       {loading ? (
-        <div className="text-center py-8 text-gray-500">加载中...</div>
+        <div className="text-center py-8 text-gray-500">{t.loading}</div>
       ) : (
         <>
           {/* 标签切换 */}
@@ -230,19 +232,19 @@ export default function PageInfo({ onBack }: PageInfoProps) {
               onClick={() => setActiveTab('basic')}
               className={`flex-1 py-2 rounded text-sm ${activeTab === 'basic' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-600'}`}
             >
-              基础信息
+              {t.basicInfo}
             </button>
             <button
               onClick={() => setActiveTab('screen')}
               className={`flex-1 py-2 rounded text-sm ${activeTab === 'screen' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-600'}`}
             >
-              屏幕
+              {t.screen}
             </button>
             <button
               onClick={() => setActiveTab('device')}
               className={`flex-1 py-2 rounded text-sm ${activeTab === 'device' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-600'}`}
             >
-              设备
+              {t.device}
             </button>
           </div>
 
@@ -266,7 +268,7 @@ export default function PageInfo({ onBack }: PageInfoProps) {
               }}
               className="w-full mt-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm"
             >
-              导出JSON
+              {t.exportJson || '导出JSON'}
             </button>
           )}
         </>

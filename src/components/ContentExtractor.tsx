@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useLanguage } from '../i18n'
 
 interface Model {
   id: string
@@ -26,6 +27,7 @@ interface ContentExtractorProps {
 }
 
 export default function ContentExtractor({ onBack }: ContentExtractorProps) {
+  const { t } = useLanguage()
   const [selectedElement, setSelectedElement] = useState<ElementInfo | null>(null)
   const [loading, setLoading] = useState(false)
   const [mode, setMode] = useState<'select' | 'result'>('select')
@@ -489,32 +491,31 @@ ${pageHtml ? `- 当前页面HTML片段: ${pageHtml.substring(0, 2000)}...` : ''}
     <div className="p-4">
       <div className="flex items-center gap-3 mb-4">
         <button onClick={onBack} className="text-gray-500 hover:text-gray-700 text-xl">←</button>
-        <h2 className="text-lg font-semibold">内容提取</h2>
+        <h2 className="text-lg font-semibold">{t.contentExtractorTitle || t.contentExtractor}</h2>
       </div>
 
       {mode === 'select' ? (
         <div className="text-center py-8">
           <div className="mb-4 p-6 bg-gray-50 rounded-lg">
             <p className="text-gray-600 mb-4">
-              点击下方按钮，进入选择模式，<br />
-              然后点击页面上的元素进行提取
+              {t.enterSelectionMode || '点击下方按钮，进入选择模式，然后点击页面上的元素进行提取'}
             </p>
             <button
               onClick={startSelection}
               disabled={loading}
               className="px-6 py-3 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 text-white rounded-lg"
             >
-              {loading ? '进入选择模式...' : '开始选择元素'}
+              {loading ? t.selecting : t.startSelectElement}
             </button>
           </div>
 
           <div className="text-left text-xs text-gray-500 space-y-2">
-            <p>支持提取：</p>
+            <p>{t.supportedExtract || '支持提取'}:</p>
             <ul className="list-disc list-inside">
-              <li>元素的ID和Class</li>
-              <li>父级元素的ID和Class</li>
-              <li>自动生成推荐的选择器</li>
-              <li>检测是否为动态内容</li>
+              <li>{t.elementIdClass || '元素的ID和Class'}</li>
+              <li>{t.parentElementInfo || '父级元素的ID和Class'}</li>
+              <li>{t.autoGenerateSelector || '自动生成推荐的选择器'}</li>
+              <li>{t.detectDynamicContent || '检测是否为动态内容'}</li>
             </ul>
           </div>
         </div>
@@ -522,47 +523,47 @@ ${pageHtml ? `- 当前页面HTML片段: ${pageHtml.substring(0, 2000)}...` : ''}
         <div>
           {/* 元素信息 */}
           <div className="mb-4 p-4 bg-blue-50 rounded-lg">
-            <h3 className="font-medium text-blue-800 mb-2">选中元素</h3>
+            <h3 className="font-medium text-blue-800 mb-2">{t.selectedElement}</h3>
             <div className="grid grid-cols-2 gap-2 text-sm">
               <div>
-                <span className="text-gray-500">标签:</span>
+                <span className="text-gray-500">{t.tag}:</span>
                 <span className="ml-2 font-mono">{selectedElement.tag}</span>
               </div>
               <div>
-                <span className="text-gray-500">ID:</span>
+                <span className="text-gray-500">{t.elementId}:</span>
                 <span className="ml-2 font-mono">{selectedElement.id || '(无)'}</span>
               </div>
               <div className="col-span-2">
-                <span className="text-gray-500">Class:</span>
+                <span className="text-gray-500">{t.elementClass}:</span>
                 <span className="ml-2 font-mono">{selectedElement.className || '(无)'}</span>
               </div>
               <div className="col-span-2">
-                <span className="text-gray-500">推荐选择器:</span>
+                <span className="text-gray-500">{t.recommendedSelector}:</span>
                 <span className="ml-2 font-mono text-blue-600">{selectedElement.selector}</span>
               </div>
             </div>
 
             {selectedElement.isDynamic && (
               <div className="mt-2 p-2 bg-yellow-100 text-yellow-800 rounded text-sm">
-                ⚠️ 内容为JavaScript动态生成，无法直接提取
+                ⚠️ {t.dynamicContentWarning}
               </div>
             )}
           </div>
 
           {/* 父级信息 */}
           <div className="mb-4 p-4 bg-gray-50 rounded-lg">
-            <h3 className="font-medium text-gray-700 mb-2">父级元素</h3>
+            <h3 className="font-medium text-gray-700 mb-2">{t.parentElements}</h3>
             <div className="grid grid-cols-2 gap-2 text-sm">
               <div>
-                <span className="text-gray-500">标签:</span>
+                <span className="text-gray-500">{t.parentTag}:</span>
                 <span className="ml-2 font-mono">{selectedElement.parentTag}</span>
               </div>
               <div>
-                <span className="text-gray-500">ID:</span>
+                <span className="text-gray-500">{t.parentId}:</span>
                 <span className="ml-2 font-mono">{selectedElement.parentId || '(无)'}</span>
               </div>
               <div className="col-span-2">
-                <span className="text-gray-500">Class:</span>
+                <span className="text-gray-500">{t.parentClass}:</span>
                 <span className="ml-2 font-mono">{selectedElement.parentClass || '(无)'}</span>
               </div>
             </div>
@@ -580,21 +581,21 @@ ${pageHtml ? `- 当前页面HTML片段: ${pageHtml.substring(0, 2000)}...` : ''}
               disabled={loading}
               className="flex-1 py-2 border border-gray-200 rounded-lg text-sm hover:bg-gray-50"
             >
-              {loading ? '选择中...' : '重新选择'}
+              {loading ? t.selecting : t.reSelect}
             </button>
             <button
               onClick={extractContent}
               disabled={loading || selectedElement.isDynamic}
               className="flex-1 py-2 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 text-white rounded-lg text-sm"
             >
-              {loading ? '提取中...' : '提取内容'}
+              {loading ? t.extracting : t.extractContent}
             </button>
           </div>
 
           {/* AI 智能提取 */}
           <div className="mb-4 p-3 bg-purple-50 rounded-lg">
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-sm font-medium text-purple-800">🤖 AI 智能提取</span>
+              <span className="text-sm font-medium text-purple-800">🤖 {t.aiIntelligentExtract}</span>
             </div>
             {models.length > 0 ? (
               <>
@@ -613,19 +614,19 @@ ${pageHtml ? `- 当前页面HTML片段: ${pageHtml.substring(0, 2000)}...` : ''}
                     disabled={aiLoading || !selectedElement}
                     className="px-3 py-1 bg-purple-500 hover:bg-purple-600 disabled:bg-gray-300 text-white text-sm rounded"
                   >
-                    {aiLoading ? '分析中...' : 'AI提取'}
+                    {aiLoading ? t.analyzing : t.aiExtract}
                   </button>
                 </div>
-                {aiLoading && <p className="text-xs text-purple-600">AI正在分析元素并生成最佳抓取方案...</p>}
+                {aiLoading && <p className="text-xs text-purple-600">{t.aiAnalyzingElement}</p>}
                 {aiResult && (
                   <div className="mt-2">
                     <div className="flex justify-between items-center mb-1">
-                      <span className="text-xs text-purple-700">AI 分析结果</span>
+                      <span className="text-xs text-purple-700">{t.aiAnalyze} {'结果'}</span>
                       <button
                         onClick={() => navigator.clipboard.writeText(aiResult)}
                         className="text-xs text-purple-600"
                       >
-                        复制
+                        {t.copy}
                       </button>
                     </div>
                     <pre className="text-xs text-gray-700 whitespace-pre-wrap max-h-64 overflow-auto bg-white p-2 rounded">
@@ -636,7 +637,7 @@ ${pageHtml ? `- 当前页面HTML片段: ${pageHtml.substring(0, 2000)}...` : ''}
               </>
             ) : (
               <p className="text-xs text-gray-500">
-                请先在设置中配置AI模型
+                {'请先在设置中配置AI模型'}
               </p>
             )}
           </div>
@@ -645,12 +646,12 @@ ${pageHtml ? `- 当前页面HTML片段: ${pageHtml.substring(0, 2000)}...` : ''}
           {extractedContent && (
             <div className="mb-4 p-3 bg-green-50 rounded-lg">
               <div className="flex justify-between items-center mb-2">
-                <span className="text-sm font-medium text-green-800">提取结果</span>
+                <span className="text-sm font-medium text-green-800">{t.extractResult}</span>
                 <button
                   onClick={() => navigator.clipboard.writeText(extractedContent)}
                   className="text-xs text-blue-500"
                 >
-                  复制
+                  {t.copy}
                 </button>
               </div>
               <pre className="text-xs text-gray-700 whitespace-pre-wrap max-h-32 overflow-auto">
@@ -661,7 +662,7 @@ ${pageHtml ? `- 当前页面HTML片段: ${pageHtml.substring(0, 2000)}...` : ''}
 
           {/* 推荐代码 */}
           <div className="p-4 bg-gray-50 rounded-lg">
-            <h3 className="font-medium text-gray-700 mb-2">推荐抓取代码</h3>
+            <h3 className="font-medium text-gray-700 mb-2">{t.recommendedCode}</h3>
             <pre className="text-xs text-gray-600 whitespace-pre-wrap overflow-auto max-h-64">
               {generateScraperCode()}
             </pre>

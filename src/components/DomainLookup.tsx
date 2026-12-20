@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useLanguage } from '../i18n'
 
 interface DNSRecord {
   type: string
@@ -21,6 +22,7 @@ interface DomainLookupProps {
 }
 
 export default function DomainLookup({ onBack }: DomainLookupProps) {
+  const { t } = useLanguage()
   const [domainInfo, setDomainInfo] = useState<DomainInfo | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -31,10 +33,10 @@ export default function DomainLookup({ onBack }: DomainLookupProps) {
 
   // DNS服务商列表
   const dnsProviders = [
-    { value: 'auto', label: '自动选择', icon: '🔄' },
-    { value: 'aliyun', label: '阿里云', icon: '☁️' },
-    { value: 'dnspod', label: '腾讯 DNSPod', icon: '🐧' },
-    { value: 'google', label: 'Google', icon: '🌐' }
+    { value: 'auto', label: t.dnsAuto, icon: '🔄' },
+    { value: 'aliyun', label: t.dnsAliyun, icon: '☁️' },
+    { value: 'dnspod', label: t.dnsDnspod, icon: '🐧' },
+    { value: 'google', label: t.dnsGoogle, icon: '🌐' }
   ]
 
   // 提取根域名（去掉子域名）
@@ -287,10 +289,10 @@ export default function DomainLookup({ onBack }: DomainLookupProps) {
           setReverseDomains(domains)
           setManualInput(ip)
           if (domains.length === 0) {
-            setError('未找到反向解析记录')
+            setError(t.noReverseDns)
           }
         } else {
-          setError('请输入有效的IP地址')
+          setError(t.invalidIp)
         }
         setLoading(false)
         return
@@ -326,10 +328,10 @@ export default function DomainLookup({ onBack }: DomainLookupProps) {
       })
 
       if (records.length === 0) {
-        setError('未找到DNS记录')
+        setError(t.noDnsRecords)
       }
     } catch (err) {
-      setError('查询失败: ' + (err instanceof Error ? err.message : '未知错误'))
+      setError(t.queryFailed + ': ' + (err instanceof Error ? err.message : 'Unknown error'))
     } finally {
       setLoading(false)
     }
@@ -394,7 +396,7 @@ export default function DomainLookup({ onBack }: DomainLookupProps) {
     <div className="p-4">
       <div className="flex items-center gap-3 mb-4">
         <button onClick={onBack} className="text-gray-500 hover:text-gray-700 text-xl">←</button>
-        <h2 className="text-lg font-semibold">域名查询</h2>
+        <h2 className="text-lg font-semibold">{t.domainLookupTitle}</h2>
       </div>
 
       {/* 输入区域 */}
@@ -405,7 +407,7 @@ export default function DomainLookup({ onBack }: DomainLookupProps) {
             value={manualInput}
             onChange={(e) => setManualInput(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleLookup()}
-            placeholder="输入域名 (如 example.com)"
+            placeholder={t.inputDomain}
             className="flex-1 px-3 py-2 border border-gray-300 rounded text-sm"
           />
           <button
@@ -413,7 +415,7 @@ export default function DomainLookup({ onBack }: DomainLookupProps) {
             disabled={loading}
             className="px-4 py-2 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 text-white text-sm rounded"
           >
-            {loading ? '查询中...' : '查询'}
+            {loading ? t.querying : t.query}
           </button>
         </div>
 
@@ -442,14 +444,14 @@ export default function DomainLookup({ onBack }: DomainLookupProps) {
         {/* 查询类型选择 */}
         <div className="flex flex-wrap gap-1">
           {[
-            { value: 'all', label: '全部' },
+            { value: 'all', label: t.recordAll },
             { value: 'a', label: 'A' },
             { value: 'aaaa', label: 'AAAA' },
             { value: 'cname', label: 'CNAME' },
             { value: 'mx', label: 'MX' },
             { value: 'txt', label: 'TXT' },
             { value: 'ns', label: 'NS' },
-            { value: 'ptr', label: '🔄 反查' }
+            { value: 'ptr', label: '🔄 ' + t.reverseLookup }
           ].map(type => (
             <button
               key={type.value}
@@ -478,24 +480,24 @@ export default function DomainLookup({ onBack }: DomainLookupProps) {
         <div className="mb-4 p-3 bg-gray-50 rounded-lg border">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-lg">{domainInfo.domain}</span>
-            <span className="text-sm text-gray-500">{domainInfo.records.length} 条记录</span>
+            <span className="text-sm text-gray-500">{domainInfo.records.length} {t.records}</span>
           </div>
 
           {/* Whois信息 */}
           {(domainInfo.registrar || domainInfo.registrationDate) && (
             <div className="mt-2 pt-2 border-t text-sm">
               {domainInfo.registrar && (
-                <div><span className="text-gray-500">注册商:</span> {domainInfo.registrar}</div>
+                <div><span className="text-gray-500">{t.registrar}:</span> {domainInfo.registrar}</div>
               )}
               {domainInfo.registrationDate && (
-                <div><span className="text-gray-500">注册日期:</span> {domainInfo.registrationDate}</div>
+                <div><span className="text-gray-500">{t.registrationDate}:</span> {domainInfo.registrationDate}</div>
               )}
               {domainInfo.expirationDate && (
-                <div><span className="text-gray-500">过期日期:</span> {domainInfo.expirationDate}</div>
+                <div><span className="text-gray-500">{t.expirationDate}:</span> {domainInfo.expirationDate}</div>
               )}
               {domainInfo.nameServers && domainInfo.nameServers.length > 0 && (
                 <div className="mt-1">
-                  <span className="text-gray-500">DNS服务器:</span>
+                  <span className="text-gray-500">{t.dnsServers}:</span>
                   <div className="flex flex-wrap gap-1 mt-1">
                     {domainInfo.nameServers.map((ns, i) => (
                       <span key={i} className="px-2 py-0.5 bg-white border rounded text-xs">{ns}</span>
@@ -513,7 +515,7 @@ export default function DomainLookup({ onBack }: DomainLookupProps) {
         <div className="mb-4 p-4 bg-purple-50 rounded-lg border border-purple-200">
           <div className="flex items-center gap-2 mb-3">
             <span className="text-purple-600">🔄</span>
-            <span className="font-medium text-purple-800">反向解析结果</span>
+            <span className="font-medium text-purple-800">{t.reverseDnsResult}</span>
           </div>
           <div className="space-y-2">
             {reverseDomains.map((domain, idx) => (
@@ -551,18 +553,18 @@ export default function DomainLookup({ onBack }: DomainLookupProps) {
       {/* 说明 */}
       {(!domainInfo || domainInfo.records.length === 0) && !loading && (
         <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-          <h3 className="font-medium text-gray-700 mb-2">使用说明</h3>
+          <h3 className="font-medium text-gray-700 mb-2">{t.usageInstructions}</h3>
           <ul className="text-xs text-gray-600 space-y-1">
-            <li>• 查询域名的DNS记录信息</li>
-            <li>• 支持查询类型：</li>
-            <li>  - A记录: IPv4地址</li>
-            <li>  - AAAA记录: IPv6地址</li>
-            <li>  - CNAME: 域名别名</li>
-            <li>  - MX: 邮件服务器</li>
-            <li>  - TXT: 文本记录</li>
-            <li>  - NS: 域名服务器</li>
-            <li>• 自动获取当前页面域名</li>
-            <li>• 支持手动输入任意域名</li>
+            <li>• {t.domainLookupDesc}</li>
+            <li>• {t.supportedRecords}:</li>
+            <li>  - A: IPv4</li>
+            <li>  - AAAA: IPv6</li>
+            <li>  - CNAME: Alias</li>
+            <li>  - MX: Mail</li>
+            <li>  - TXT: Text</li>
+            <li>  - NS: Nameserver</li>
+            <li>• {t.autoGetCurrentPage}</li>
+            <li>• {t.manualInputSupported}</li>
           </ul>
         </div>
       )}

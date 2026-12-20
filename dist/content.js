@@ -192,5 +192,21 @@ setupAllFrames()
 // 页面加载完成后再次设置（处理动态加载的 iframe）
 window.addEventListener('load', setupAllFrames)
 
-// 定期检查新的 iframe
-setInterval(setupAllFrames, 3000)
+// 使用 MutationObserver 替代 setInterval，仅在新增 iframe 时重新绑定
+if (typeof MutationObserver !== 'undefined') {
+  const observer = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (node.nodeType === 1) {
+          if (node.tagName === 'IFRAME' || (node.querySelector && node.querySelector('iframe'))) {
+            setupAllFrames()
+            return
+          }
+        }
+      }
+    }
+  })
+  if (document.documentElement) {
+    observer.observe(document.documentElement, { childList: true, subtree: true })
+  }
+}

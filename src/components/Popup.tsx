@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useLanguage } from '../i18n'
-import { FileText, PenTool, Sparkles, Link2, ClipboardList, Globe, Search, Shield, Lock, Mail, Database, BarChart3, PanelLeft, Settings, Zap } from 'lucide-react'
+import { FileText, PenTool, Sparkles, Link2, ClipboardList, Globe, Search, Shield, Lock, Mail, Database, BarChart3, PanelLeft, Settings, Zap, Package, Activity } from 'lucide-react'
 
 interface PopupProps {
   onAnalyzePage: () => void
@@ -18,11 +18,22 @@ interface PopupProps {
   onOpenDomainLookup?: () => void
   onOpenWhoisLookup?: () => void
   onOpenDataParser?: () => void
+  onOpenNetworkAnalyzer?: () => void
+  onOpenResourceAnalyzer?: () => void
 }
 
-export default function Popup({ onAnalyzePage, onOptimizeText, onGenerateText, onOpenSettings, onAnalyzeLinks, onOpenPageInfo, onOpenExtractor, onOpenVideoSniffer, onOpenAdminSniffer, onOpenSecurityAnalyzer, onOpenUrlDecoder, onOpenEmailHeaderParser, onOpenDomainLookup, onOpenWhoisLookup, onOpenDataParser }: PopupProps) {
+export default function Popup({ onAnalyzePage, onOptimizeText, onGenerateText, onOpenSettings, onAnalyzeLinks, onOpenPageInfo, onOpenExtractor, onOpenVideoSniffer, onOpenAdminSniffer, onOpenSecurityAnalyzer, onOpenUrlDecoder, onOpenEmailHeaderParser, onOpenDomainLookup, onOpenWhoisLookup, onOpenDataParser, onOpenNetworkAnalyzer, onOpenResourceAnalyzer }: PopupProps) {
   const { t } = useLanguage()
   const [sidePanelEnabled, setSidePanelEnabled] = useState(false)
+  const [customIcon, setCustomIcon] = useState<string>('')
+
+  useEffect(() => {
+    chrome.storage.local.get(['customIcon']).then((res) => {
+      if (res.customIcon) {
+        setCustomIcon(res.customIcon)
+      }
+    }).catch(() => {})
+  }, [])
 
   const handleToggleSidePanel = async () => {
     const newValue = !sidePanelEnabled
@@ -56,8 +67,12 @@ export default function Popup({ onAnalyzePage, onOptimizeText, onGenerateText, o
       {/* 顶部标题栏：图标 + 标题 + 侧边栏开关 */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-gradient-to-br from-pink-400 to-orange-400 rounded-full flex items-center justify-center overflow-hidden">
-            <span className="text-[30px] leading-none">👶</span>
+          <div className="w-10 h-10 bg-gradient-to-br from-pink-400 to-orange-400 rounded-full flex items-center justify-center overflow-hidden shrink-0">
+            {customIcon ? (
+              <img src={customIcon} alt="Icon" className="w-full h-full object-cover" />
+            ) : (
+              <span className="text-[24px] leading-none">👶</span>
+            )}
           </div>
           <div>
             <h1 className="text-lg font-semibold text-gray-800">{t.aiAssistant}</h1>
@@ -100,252 +115,212 @@ export default function Popup({ onAnalyzePage, onOptimizeText, onGenerateText, o
         </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2.5">
         <button
           onClick={onAnalyzePage}
-          className="w-full p-4 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors flex items-center gap-3"
+          className="p-3 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
         >
-          <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center">
-            <FileText className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 bg-blue-500 rounded-lg flex items-center justify-center">
+            <FileText className="w-5 h-5 text-white" />
           </div>
-          <div className="text-left">
-            <div className="font-medium text-gray-800">{t.analyzePage}</div>
-            <div className="text-sm text-gray-500">{t.analyzePageDesc}</div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.analyzePage}</div>
+            <div className="text-xs text-gray-500 truncate">{t.analyzePageDesc}</div>
           </div>
         </button>
 
         <button
           onClick={onOptimizeText}
-          className="w-full p-4 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors flex items-center gap-3"
+          className="p-3 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
         >
-          <div className="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center">
-            <PenTool className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 bg-purple-500 rounded-lg flex items-center justify-center">
+            <PenTool className="w-5 h-5 text-white" />
           </div>
-          <div className="text-left">
-            <div className="font-medium text-gray-800">{t.optimizeText}</div>
-            <div className="text-sm text-gray-500">{t.optimizeTextDesc}</div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.optimizeText}</div>
+            <div className="text-xs text-gray-500 truncate">{t.optimizeTextDesc}</div>
           </div>
         </button>
 
         <button
           onClick={onGenerateText}
-          className="w-full p-4 bg-green-50 hover:bg-green-100 rounded-lg transition-colors flex items-center gap-3"
+          className="p-3 bg-green-50 hover:bg-green-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
         >
-          <div className="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center">
-            <Sparkles className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 bg-green-500 rounded-lg flex items-center justify-center">
+            <Sparkles className="w-5 h-5 text-white" />
           </div>
-          <div className="text-left">
-            <div className="font-medium text-gray-800">{t.generateText}</div>
-            <div className="text-sm text-gray-500">{t.generateTextDesc}</div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.generateText}</div>
+            <div className="text-xs text-gray-500 truncate">{t.generateTextDesc}</div>
           </div>
         </button>
 
         <button
-          onClick={() => {
-            if (onAnalyzeLinks) {
-              onAnalyzeLinks()
-            } else {
-              onOpenSettings()
-            }
-          }}
-          className="w-full p-4 bg-pink-50 hover:bg-pink-100 rounded-lg transition-colors flex items-center gap-3"
+          onClick={() => onOpenNetworkAnalyzer?.()}
+          className="p-3 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
         >
-          <div className="w-12 h-12 bg-pink-500 rounded-lg flex items-center justify-center">
-            <Link2 className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 bg-emerald-500 rounded-lg flex items-center justify-center">
+            <Activity className="w-5 h-5 text-white" />
           </div>
-          <div className="text-left">
-            <div className="font-medium text-gray-800">{t.linkAnalyzer}</div>
-            <div className="text-sm text-gray-500">{t.linkAnalyzerDesc}</div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.networkAnalysis}</div>
+            <div className="text-xs text-gray-500 truncate">{t.networkAnalysisDesc}</div>
           </div>
         </button>
 
         <button
-          onClick={() => {
-            if (onOpenPageInfo) {
-              onOpenPageInfo()
-            } else {
-              onOpenSettings()
-            }
-          }}
-          className="w-full p-4 bg-cyan-50 hover:bg-cyan-100 rounded-lg transition-colors flex items-center gap-3"
+          onClick={() => onOpenResourceAnalyzer?.()}
+          className="p-3 bg-amber-50 hover:bg-amber-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
         >
-          <div className="w-12 h-12 bg-cyan-500 rounded-lg flex items-center justify-center">
-            <ClipboardList className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 bg-amber-500 rounded-lg flex items-center justify-center">
+            <Package className="w-5 h-5 text-white" />
           </div>
-          <div className="text-left">
-            <div className="font-medium text-gray-800">{t.pageInfo}</div>
-            <div className="text-sm text-gray-500">{t.pageInfoDesc}</div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.resourceAnalysis}</div>
+            <div className="text-xs text-gray-500 truncate">{t.resourceAnalysisDesc}</div>
           </div>
         </button>
 
         <button
-          onClick={() => {
-            if (onOpenExtractor) {
-              onOpenExtractor()
-            } else {
-              onOpenSettings()
-            }
-          }}
-          className="w-full p-4 bg-orange-50 hover:bg-orange-100 rounded-lg transition-colors flex items-center gap-3"
+          onClick={() => onAnalyzeLinks ? onAnalyzeLinks() : onOpenSettings()}
+          className="p-3 bg-pink-50 hover:bg-pink-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
         >
-          <div className="w-12 h-12 bg-orange-500 rounded-lg flex items-center justify-center">
-            <Globe className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 bg-pink-500 rounded-lg flex items-center justify-center">
+            <Link2 className="w-5 h-5 text-white" />
           </div>
-          <div className="text-left">
-            <div className="font-medium text-gray-800">{t.contentExtractor}</div>
-            <div className="text-sm text-gray-500">{t.contentExtractorDesc}</div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.linkAnalyzer}</div>
+            <div className="text-xs text-gray-500 truncate">{t.linkAnalyzerDesc}</div>
           </div>
         </button>
 
         <button
-          onClick={() => {
-            if (onOpenVideoSniffer) {
-              onOpenVideoSniffer()
-            } else {
-              onOpenSettings()
-            }
-          }}
-          className="w-full p-4 bg-red-50 hover:bg-red-100 rounded-lg transition-colors flex items-center gap-3"
+          onClick={() => onOpenPageInfo ? onOpenPageInfo() : onOpenSettings()}
+          className="p-3 bg-cyan-50 hover:bg-cyan-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
         >
-          <div className="w-12 h-12 bg-red-500 rounded-lg flex items-center justify-center">
-            <Zap className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 bg-cyan-500 rounded-lg flex items-center justify-center">
+            <ClipboardList className="w-5 h-5 text-white" />
           </div>
-          <div className="text-left">
-            <div className="font-medium text-gray-800">{t.videoSniffer}</div>
-            <div className="text-sm text-gray-500">{t.videoSnifferDesc}</div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.pageInfo}</div>
+            <div className="text-xs text-gray-500 truncate">{t.pageInfoDesc}</div>
           </div>
         </button>
 
         <button
-          onClick={() => {
-            if (onOpenAdminSniffer) {
-              onOpenAdminSniffer()
-            } else {
-              onOpenSettings()
-            }
-          }}
-          className="w-full p-4 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors flex items-center gap-3"
+          onClick={() => onOpenExtractor ? onOpenExtractor() : onOpenSettings()}
+          className="p-3 bg-orange-50 hover:bg-orange-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
         >
-          <div className="w-12 h-12 bg-indigo-500 rounded-lg flex items-center justify-center">
-            <Search className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 bg-orange-500 rounded-lg flex items-center justify-center">
+            <Globe className="w-5 h-5 text-white" />
           </div>
-          <div className="text-left">
-            <div className="font-medium text-gray-800">{t.adminSniffer}</div>
-            <div className="text-sm text-gray-500">{t.adminSnifferDesc}</div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.contentExtractor}</div>
+            <div className="text-xs text-gray-500 truncate">{t.contentExtractorDesc}</div>
           </div>
         </button>
 
         <button
-          onClick={() => {
-            if (onOpenSecurityAnalyzer) {
-              onOpenSecurityAnalyzer()
-            } else {
-              onOpenSettings()
-            }
-          }}
-          className="w-full p-4 bg-red-50 hover:bg-red-100 rounded-lg transition-colors flex items-center gap-3"
+          onClick={() => onOpenVideoSniffer ? onOpenVideoSniffer() : onOpenSettings()}
+          className="p-3 bg-red-50 hover:bg-red-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
         >
-          <div className="w-12 h-12 bg-red-500 rounded-lg flex items-center justify-center">
-            <Shield className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 bg-red-500 rounded-lg flex items-center justify-center">
+            <Zap className="w-5 h-5 text-white" />
           </div>
-          <div className="text-left">
-            <div className="font-medium text-gray-800">{t.securityAnalyzer}</div>
-            <div className="text-sm text-gray-500">{t.securityAnalyzerDesc}</div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.videoSniffer}</div>
+            <div className="text-xs text-gray-500 truncate">{t.videoSnifferDesc}</div>
           </div>
         </button>
 
         <button
-          onClick={() => {
-            if (onOpenUrlDecoder) {
-              onOpenUrlDecoder()
-            } else {
-              onOpenSettings()
-            }
-          }}
-          className="w-full p-4 bg-orange-50 hover:bg-orange-100 rounded-lg transition-colors flex items-center gap-3"
+          onClick={() => onOpenAdminSniffer ? onOpenAdminSniffer() : onOpenSettings()}
+          className="p-3 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
         >
-          <div className="w-12 h-12 bg-orange-500 rounded-lg flex items-center justify-center">
-            <Lock className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 bg-indigo-500 rounded-lg flex items-center justify-center">
+            <Search className="w-5 h-5 text-white" />
           </div>
-          <div className="text-left">
-            <div className="font-medium text-gray-800">{t.urlDecoder}</div>
-            <div className="text-sm text-gray-500">{t.urlDecoderDesc}</div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.adminSniffer}</div>
+            <div className="text-xs text-gray-500 truncate">{t.adminSnifferDesc}</div>
           </div>
         </button>
 
         <button
-          onClick={() => {
-            if (onOpenEmailHeaderParser) {
-              onOpenEmailHeaderParser()
-            } else {
-              onOpenSettings()
-            }
-          }}
-          className="w-full p-4 bg-teal-50 hover:bg-teal-100 rounded-lg transition-colors flex items-center gap-3"
+          onClick={() => onOpenSecurityAnalyzer ? onOpenSecurityAnalyzer() : onOpenSettings()}
+          className="p-3 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
         >
-          <div className="w-12 h-12 bg-teal-500 rounded-lg flex items-center justify-center">
-            <Mail className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 bg-rose-500 rounded-lg flex items-center justify-center">
+            <Shield className="w-5 h-5 text-white" />
           </div>
-          <div className="text-left">
-            <div className="font-medium text-gray-800">{t.emailHeaderParser}</div>
-            <div className="text-sm text-gray-500">{t.emailHeaderParserDesc}</div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.securityAnalyzer}</div>
+            <div className="text-xs text-gray-500 truncate">{t.securityAnalyzerDesc}</div>
           </div>
         </button>
 
         <button
-          onClick={() => {
-            if (onOpenDomainLookup) {
-              onOpenDomainLookup()
-            } else {
-              onOpenSettings()
-            }
-          }}
-          className="w-full p-4 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors flex items-center gap-3"
+          onClick={() => onOpenUrlDecoder ? onOpenUrlDecoder() : onOpenSettings()}
+          className="p-3 bg-orange-50 hover:bg-orange-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
         >
-          <div className="w-12 h-12 bg-indigo-500 rounded-lg flex items-center justify-center">
-            <Globe className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 bg-orange-500 rounded-lg flex items-center justify-center">
+            <Lock className="w-5 h-5 text-white" />
           </div>
-          <div className="text-left">
-            <div className="font-medium text-gray-800">{t.domainLookup}</div>
-            <div className="text-sm text-gray-500">{t.domainLookupDesc}</div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.urlDecoder}</div>
+            <div className="text-xs text-gray-500 truncate">{t.urlDecoderDesc}</div>
           </div>
         </button>
 
         <button
-          onClick={() => {
-            if (onOpenWhoisLookup) {
-              onOpenWhoisLookup()
-            } else {
-              onOpenSettings()
-            }
-          }}
-          className="w-full p-4 bg-teal-50 hover:bg-teal-100 rounded-lg transition-colors flex items-center gap-3"
+          onClick={() => onOpenEmailHeaderParser ? onOpenEmailHeaderParser() : onOpenSettings()}
+          className="p-3 bg-teal-50 hover:bg-teal-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
         >
-          <div className="w-12 h-12 bg-teal-500 rounded-lg flex items-center justify-center">
-            <Database className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 bg-teal-500 rounded-lg flex items-center justify-center">
+            <Mail className="w-5 h-5 text-white" />
           </div>
-          <div className="text-left">
-            <div className="font-medium text-gray-800">{t.whoisLookup}</div>
-            <div className="text-sm text-gray-500">{t.whoisLookupDesc}</div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.emailHeaderParser}</div>
+            <div className="text-xs text-gray-500 truncate">{t.emailHeaderParserDesc}</div>
           </div>
         </button>
 
         <button
-          onClick={() => {
-            if (onOpenDataParser) {
-              onOpenDataParser()
-            } else {
-              onOpenSettings()
-            }
-          }}
-          className="w-full p-4 bg-amber-50 hover:bg-amber-100 rounded-lg transition-colors flex items-center gap-3"
+          onClick={() => onOpenDomainLookup ? onOpenDomainLookup() : onOpenSettings()}
+          className="p-3 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
         >
-          <div className="w-12 h-12 bg-amber-500 rounded-lg flex items-center justify-center">
-            <BarChart3 className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 bg-indigo-500 rounded-lg flex items-center justify-center">
+            <Globe className="w-5 h-5 text-white" />
           </div>
-          <div className="text-left">
-            <div className="font-medium text-gray-800">{t.dataParser}</div>
-            <div className="text-sm text-gray-500">{t.dataParserDesc}</div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.domainLookup}</div>
+            <div className="text-xs text-gray-500 truncate">{t.domainLookupDesc}</div>
+          </div>
+        </button>
+
+        <button
+          onClick={() => onOpenWhoisLookup ? onOpenWhoisLookup() : onOpenSettings()}
+          className="p-3 bg-teal-50 hover:bg-teal-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
+        >
+          <div className="w-9 h-9 bg-teal-500 rounded-lg flex items-center justify-center">
+            <Database className="w-5 h-5 text-white" />
+          </div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.whoisLookup}</div>
+            <div className="text-xs text-gray-500 truncate">{t.whoisLookupDesc}</div>
+          </div>
+        </button>
+
+        <button
+          onClick={() => onOpenDataParser ? onOpenDataParser() : onOpenSettings()}
+          className="p-3 bg-amber-50 hover:bg-amber-100 rounded-lg transition-colors flex flex-col items-start gap-2 text-left"
+        >
+          <div className="w-9 h-9 bg-amber-500 rounded-lg flex items-center justify-center">
+            <BarChart3 className="w-5 h-5 text-white" />
+          </div>
+          <div className="min-w-0 w-full">
+            <div className="font-medium text-sm text-gray-800 truncate">{t.dataParser}</div>
+            <div className="text-xs text-gray-500 truncate">{t.dataParserDesc}</div>
           </div>
         </button>
       </div>

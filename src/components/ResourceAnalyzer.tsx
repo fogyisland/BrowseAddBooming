@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useLanguage } from '../i18n'
 
 interface ResourceInfo {
   url: string
@@ -27,6 +28,7 @@ interface SettingsData {
 }
 
 export default function ResourceAnalyzer({ onBack }: ResourceAnalyzerProps) {
+  const { t } = useLanguage()
   const [resources, setResources] = useState<ResourceInfo[]>([])
   const [loading, setLoading] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
@@ -343,7 +345,7 @@ ${filteredResources.map(r =>
         <button onClick={onBack} className="p-2 hover:bg-gray-100 rounded-lg">
           ←
         </button>
-        <h1 className="text-lg font-semibold text-gray-800">页面资源分析</h1>
+        <h1 className="text-lg font-semibold text-gray-800">{t.resourceAnalyzerTitle || t.resourceAnalyzer}</h1>
       </div>
 
       {/* Tab 切换 */}
@@ -354,7 +356,7 @@ ${filteredResources.map(r =>
             activeTab === 'css' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-600'
           }`}
         >
-          CSS ({resources.filter(r => r.type === 'css').length})
+          {t.css} ({resources.filter(r => r.type === 'css').length})
         </button>
         <button
           onClick={() => setActiveTab('js')}
@@ -362,7 +364,7 @@ ${filteredResources.map(r =>
             activeTab === 'js' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-600'
           }`}
         >
-          JS ({resources.filter(r => r.type === 'js').length})
+          {t.js} ({resources.filter(r => r.type === 'js').length})
         </button>
         <button
           onClick={() => setActiveTab('slow')}
@@ -370,7 +372,7 @@ ${filteredResources.map(r =>
             activeTab === 'slow' ? 'bg-red-500 text-white' : 'bg-gray-100 text-gray-600'
           }`}
         >
-          慢速 ({slowRequests.length})
+          {t.slow} ({slowRequests.length})
         </button>
       </div>
 
@@ -378,7 +380,7 @@ ${filteredResources.map(r =>
       {activeTab === 'slow' && (
         <div className="mb-4">
           <label className="block text-xs text-gray-500 mb-1">
-            慢速阈值: {slowThreshold}ms
+            {t.slowThreshold}: {slowThreshold}ms
           </label>
           <input
             type="range"
@@ -396,25 +398,25 @@ ${filteredResources.map(r =>
       <div className="grid grid-cols-3 gap-2 mb-4">
         <div className="p-2 bg-gray-50 rounded text-center">
           <div className="text-lg font-semibold">{resources.length}</div>
-          <div className="text-xs text-gray-500">总资源</div>
+          <div className="text-xs text-gray-500">{t.totalResources}</div>
         </div>
         <div className="p-2 bg-blue-50 rounded text-center">
           <div className="text-lg font-semibold text-blue-600">
             {formatSize(resources.filter(r => r.type === 'css').reduce((sum, r) => sum + r.size, 0))}
           </div>
-          <div className="text-xs text-gray-500">CSS大小</div>
+          <div className="text-xs text-gray-500">{t.cssSize}</div>
         </div>
         <div className="p-2 bg-orange-50 rounded text-center">
           <div className="text-lg font-semibold text-orange-600">
             {formatSize(resources.filter(r => r.type === 'js').reduce((sum, r) => sum + r.size, 0))}
           </div>
-          <div className="text-xs text-gray-500">JS大小</div>
+          <div className="text-xs text-gray-500">{t.jsSize}</div>
         </div>
       </div>
 
       {/* 模型选择 */}
       <div className="mb-3">
-        <label className="block text-xs text-gray-500 mb-1">AI分析模型</label>
+        <label className="block text-xs text-gray-500 mb-1">{t.aiModel || 'AI分析模型'}</label>
         <select
           value={selectedModelId}
           onChange={(e) => setSelectedModelId(e.target.value)}
@@ -435,14 +437,14 @@ ${filteredResources.map(r =>
           disabled={loading}
           className="flex-1 py-1.5 bg-blue-500 text-white rounded text-sm disabled:opacity-50"
         >
-          {loading ? '分析中...' : '重新扫描'}
+          {loading ? t.analyzing : t.rescan}
         </button>
         <button
           onClick={analyzeWithAI}
           disabled={analyzing || resources.length === 0}
           className="flex-1 py-1.5 bg-purple-500 text-white rounded text-sm disabled:opacity-50"
         >
-          {analyzing ? '分析中...' : 'AI分析'}
+          {analyzing ? t.analyzing : t.aiAnalyze}
         </button>
       </div>
 
@@ -450,20 +452,20 @@ ${filteredResources.map(r =>
       {showResult && (
         <div className="mb-4 p-3 bg-purple-50 rounded-lg">
           <div className="flex justify-between items-center mb-2">
-            <span className="font-medium text-purple-700">AI分析结果</span>
+            <span className="font-medium text-purple-700">{t.aiAnalyze} {'结果'}</span>
             <div className="flex gap-2">
               {analysisResult && !analyzing && (
                 <button onClick={exportToTxt} className="text-xs px-2 py-1 bg-white border border-gray-200 rounded hover:bg-gray-50">
-                  导出TXT
+                  {t.exportTxt}
                 </button>
               )}
               <button onClick={() => setShowResult(false)} className="text-xs text-gray-500 ml-2">
-                隐藏
+                {t.hideResult}
               </button>
             </div>
           </div>
           <div className="text-sm text-gray-700 whitespace-pre-wrap max-h-40 overflow-y-auto">
-            {analyzing ? '分析中...' : analysisResult}
+            {analyzing ? t.analyzing : analysisResult}
           </div>
         </div>
       )}
@@ -506,7 +508,7 @@ ${filteredResources.map(r =>
         ))}
         {filteredResources.length === 0 && !loading && (
           <div className="text-center text-gray-500 py-8">
-            {activeTab === 'slow' ? '无慢速请求' : activeTab === 'css' ? '无CSS资源' : '无JS资源'}
+            {activeTab === 'slow' ? t.noSlowRequests : activeTab === 'css' ? t.noCssResources : t.noJsResources}
           </div>
         )}
       </div>

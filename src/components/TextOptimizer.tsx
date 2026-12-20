@@ -1,25 +1,12 @@
 import { useState, useEffect } from 'react'
 import { useLanguage } from '../i18n'
+import { callAiModel, escapeHtml, loadModelSettings, ModelConfig } from '../utils/aiClient'
 
 interface TextOptimizerProps {
   originalText: string
   onBack: () => void
   onReplace: (text: string) => void
   onInsertAtCursor?: (text: string) => void
-}
-
-interface ModelConfig {
-  id: string
-  name: string
-  model: string
-  endpoint: string
-  apiKey: string
-  authType: 'Bearer' | 'ApiKey' | 'Basic'
-}
-
-interface SettingsData {
-  models: ModelConfig[]
-  defaultModelId: string
 }
 
 type OptimizeType = 'improve' | 'simplify' | 'expand' | 'formal' | 'casual' | 'funny' | 'humor' | 'blog' | 'media' | 'custom'
@@ -130,8 +117,7 @@ export default function TextOptimizer({ originalText, onBack, onReplace, onInser
 
   const loadModels = async () => {
     try {
-      const result = await chrome.storage.local.get(['modelSettings'])
-      const settings: SettingsData = result.modelSettings
+      const settings = await loadModelSettings()
       if (settings?.models) {
         setModels(settings.models)
         setSelectedModelId(settings.defaultModelId || settings.models[0]?.id)
@@ -179,91 +165,19 @@ export default function TextOptimizer({ originalText, onBack, onReplace, onInser
 
     setLoading(true)
     setError('')
+    setOptimizedText('')
 
     try {
-      const settings = await chrome.storage.local.get(['modelSettings'])
-      const allModels: SettingsData = settings.modelSettings
-
-      if (!allModels?.models?.length) {
-        setError('请先在设置中配置模型')
-        return
-      }
-
-      const selectedModel = allModels.models.find(m => m.id === selectedModelId) || allModels.models[0]
-
-      if (!selectedModel.endpoint || !selectedModel.apiKey) {
-        setError('请先在设置中配置 API 端点和 API Key')
-        return
-      }
-
-      const targetLabel = optimizeTarget === 'title' ? '标题' : '内容'
+      const targetLabel = optimizeTarget === 'title' ? t.title : t.content
       const promptText = customPrompt.replace(/{内容}/g, inputText).replace(/{target}/g, targetLabel)
-      const fullPrompt = `${promptText}\n\n请直接输出优化后的文本，不要添加任何解释。`
-
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json'
-      }
-
-      if (selectedModel.authType === 'Bearer') {
-        headers['Authorization'] = `Bearer ${selectedModel.apiKey}`
-      } else if (selectedModel.authType === 'ApiKey') {
-        headers['X-API-Key'] = selectedModel.apiKey
-      }
-
-      const isAnthropic = selectedModel.endpoint.includes('anthropic.com')
-      if (isAnthropic) {
-        headers['x-api-key'] = selectedModel.apiKey
-        headers['anthropic-version'] = '2023-06-01'
-      }
-
-      const isGoogle = selectedModel.endpoint.includes('googleapis.com')
-      let body: Record<string, unknown>
-
-      if (isGoogle) {
-        body = {
-          contents: [{ parts: [{ text: fullPrompt }] }],
-          generationConfig: { maxOutputTokens: 2000 }
-        }
-      } else if (isAnthropic) {
-        body = {
-          model: selectedModel.model,
-          max_tokens: 2000,
-          messages: [{ role: 'user', content: fullPrompt }]
-        }
-      } else {
-        body = {
-          model: selectedModel.model,
-          messages: [
-            { role: 'system', content: '你是一个专业的文本编辑助手。请直接输出优化后的文本，不要添加任何解释。' },
-            { role: 'user', content: fullPrompt }
-          ],
-          max_tokens: 2000
-        }
-      }
-
-      const response = await fetch(selectedModel.endpoint, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(body)
+      const result = await callAiModel({
+        modelId: selectedModelId,
+        systemPrompt: '你是一个专业的文本编辑助手。请直接输出优化后的文本，不要添加任何解释。',
+        prompt: `${promptText}\n\n请直接输出优化后的文本，不要添加任何解释。`,
+        maxTokens: 2000,
+        onChunk: (chunk) => setOptimizedText((prev) => prev + chunk)
       })
-
-      const data = await response.json()
-      let result = ''
-
-      if (isGoogle) {
-        result = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
-      } else if (isAnthropic) {
-        result = data.content?.[0]?.text || ''
-      } else {
-        result = data.choices?.[0]?.message?.content || ''
-      }
-
-      if (!result) {
-        setError(data.error?.message || '优化失败，请重试')
-        return
-      }
-
-      setOptimizedText(result)
+      setOptimizedText((prev) => prev || result)
     } catch (error) {
       setError(error instanceof Error ? error.message : '优化失败')
     } finally {
@@ -284,24 +198,10 @@ export default function TextOptimizer({ originalText, onBack, onReplace, onInser
 
     setLoading(true)
     setError('')
+    setOptimizedText('')
 
     try {
-      const settings = await chrome.storage.local.get(['modelSettings'])
-      const allModels: SettingsData = settings.modelSettings
-
-      if (!allModels?.models?.length) {
-        setError('请先在设置中配置模型')
-        return
-      }
-
-      const selectedModel = allModels.models.find(m => m.id === selectedModelId) || allModels.models[0]
-
-      if (!selectedModel.endpoint || !selectedModel.apiKey) {
-        setError('请先在设置中配置 API 端点和 API Key')
-        return
-      }
-
-      const targetLabel = optimizeTarget === 'title' ? '标题' : '内容'
+      const targetLabel = optimizeTarget === 'title' ? t.title : t.content
       const prompts: Record<OptimizeType, string> = {
         improve: `请优化以下${targetLabel}，使其更加流畅、专业：\n\n${inputText}`,
         simplify: `请简化以下${targetLabel}，使其更加通俗易懂：\n\n${inputText}`,
@@ -315,88 +215,14 @@ export default function TextOptimizer({ originalText, onBack, onReplace, onInser
         custom: inputText
       }
 
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json'
-      }
-
-      if (selectedModel.authType === 'Bearer') {
-        headers['Authorization'] = `Bearer ${selectedModel.apiKey}`
-      } else if (selectedModel.authType === 'ApiKey') {
-        headers['X-API-Key'] = selectedModel.apiKey
-      } else if (selectedModel.authType === 'Basic') {
-        headers['Authorization'] = `Basic ${btoa(selectedModel.apiKey)}`
-      }
-
-      const isAnthropic = selectedModel.endpoint.includes('anthropic.com')
-      if (isAnthropic) {
-        headers['x-api-key'] = selectedModel.apiKey
-        headers['anthropic-version'] = '2023-06-01'
-      }
-
-      const isGoogle = selectedModel.endpoint.includes('googleapis.com')
-      let body: Record<string, unknown>
-
-      if (isGoogle) {
-        body = {
-          contents: [{ parts: [{ text: prompts[type] }] }],
-          generationConfig: { maxOutputTokens: 2000 }
-        }
-        delete headers['Authorization']
-        delete headers['x-api-key']
-      } else if (isAnthropic) {
-        body = {
-          model: selectedModel.model,
-          max_tokens: 2000,
-          messages: [
-            { role: 'user', content: `你是一个专业的文本编辑助手。请直接输出优化后的文本，不要添加任何解释。\n\n${prompts[type]}` }
-          ]
-        }
-      } else {
-        body = {
-          model: selectedModel.model,
-          messages: [
-            { role: 'system', content: '你是一个专业的文本编辑助手。请直接输出优化后的文本，不要添加任何解释。' },
-            { role: 'user', content: prompts[type] }
-          ],
-          max_tokens: 2000
-        }
-      }
-
-      const response = await fetch(selectedModel.endpoint, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(body)
+      const result = await callAiModel({
+        modelId: selectedModelId,
+        systemPrompt: '你是一个专业的文本编辑助手。请直接输出优化后的文本，不要添加任何解释。',
+        prompt: prompts[type],
+        maxTokens: 2000,
+        onChunk: (chunk) => setOptimizedText((prev) => prev + chunk)
       })
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        try {
-          const errorJson = JSON.parse(errorText)
-          throw new Error(errorJson.error?.message || `API错误: ${response.status}`)
-        } catch {
-          throw new Error(`API请求失败: ${response.status} - ${errorText.slice(0, 100)}`)
-        }
-      }
-
-      const contentType = response.headers.get('content-type')
-      if (!contentType || !contentType.includes('application/json')) {
-        const text = await response.text()
-        throw new Error(`API返回了非JSON格式: ${text.slice(0, 100)}`)
-      }
-
-      const data = await response.json()
-
-      if (data.error) {
-        throw new Error(data.error.message || data.error)
-      }
-
-      if (isGoogle) {
-        setOptimizedText(data.candidates?.[0]?.content?.parts?.[0]?.text || '无结果')
-      } else if (isAnthropic) {
-        setOptimizedText(data.content?.[0]?.text || '无结果')
-      } else {
-        setOptimizedText(data.choices?.[0]?.message?.content || '无结果')
-      }
+      setOptimizedText((prev) => prev || result)
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : '优化失败'
       console.error('API Error:', errorMessage)
@@ -452,10 +278,10 @@ ${optimizedText}
 <h1>文本优化结果</h1>
 <hr>
 <h2>原文</h2>
-<pre style="white-space: pre-wrap;">${inputText}</pre>
+<pre style="white-space: pre-wrap;">${escapeHtml(inputText)}</pre>
 <hr>
 <h2>优化后</h2>
-<pre style="white-space: pre-wrap;">${optimizedText}</pre>
+<pre style="white-space: pre-wrap;">${escapeHtml(optimizedText)}</pre>
 <p><em>生成时间: ${new Date().toLocaleString()}</em></p>
 </body>
 </html>`
@@ -488,10 +314,10 @@ pre { white-space: pre-wrap; background: #f9f9f9; padding: 10px; }
 <h1>文本优化结果</h1>
 <hr>
 <h2>原文</h2>
-<pre>${inputText}</pre>
+<pre>${escapeHtml(inputText)}</pre>
 <hr>
 <h2>优化后</h2>
-<pre>${optimizedText}</pre>
+<pre>${escapeHtml(optimizedText)}</pre>
 <p style="text-align: right; color: #666;">生成时间: ${new Date().toLocaleString()}</p>
 <script>window.onload = function() { window.print(); }</script>
 </body>
@@ -535,7 +361,7 @@ pre { white-space: pre-wrap; background: #f9f9f9; padding: 10px; }
         {/* 状态提示 - 改为检查 inputText 而不是 originalText */}
         {mode === 'selected' && inputText && (
           <div className="mb-2 text-xs text-green-600 bg-green-50 p-2 rounded">
-            ✓ 已获取选中文本 ({inputText.length} 字符)
+            ✓ {t.characterSelected}: {inputText.length} {t.selectedContent}
           </div>
         )}
         {mode === 'selected' && !inputText && (
@@ -637,20 +463,20 @@ pre { white-space: pre-wrap; background: #f9f9f9; padding: 10px; }
 
       <div className="mb-3">
         <label className="text-xs text-gray-500 mb-1 block">
-          {mode === 'manual' ? '输入要优化的文本' : '原文'}
+          {mode === 'manual' ? t.inputText : t.originalText}
         </label>
         {/* 标题输入框 */}
         <input
           type="text"
           value={inputTitle}
           onChange={(e) => setInputTitle(e.target.value)}
-          placeholder="标题（可选）"
+          placeholder={t.title + ' (optional)'}
           className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-purple-500 mb-2"
         />
         <textarea
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
-          placeholder="请输入要优化的文本..."
+          placeholder={t.inputText}
           className="w-full p-3 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-purple-500 resize-none"
           rows={4}
           style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}
@@ -658,88 +484,88 @@ pre { white-space: pre-wrap; background: #f9f9f9; padding: 10px; }
       </div>
 
       <div className="mb-4">
-        <label className="text-xs text-gray-500 mb-2 block">优化目标</label>
+        <label className="text-xs text-gray-500 mb-2 block">{t.optimizeTarget}</label>
         <div className="flex gap-2 mb-3">
           <button
             onClick={() => setOptimizeTarget('content')}
             disabled={loading}
             className={`flex-1 py-1.5 rounded text-xs ${optimizeTarget === 'content' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-600'}`}
           >
-            内容
+            {t.content}
           </button>
           <button
             onClick={() => setOptimizeTarget('title')}
             disabled={loading}
             className={`flex-1 py-1.5 rounded text-xs ${optimizeTarget === 'title' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-600'}`}
           >
-            标题
+            {t.title}
           </button>
         </div>
 
-        <label className="text-xs text-gray-500 mb-2 block">优化方式</label>
+        <label className="text-xs text-gray-500 mb-2 block">{t.optimizationMethod}</label>
         <div className="grid grid-cols-3 gap-2">
           <button
             onClick={() => optimizeText('improve')}
             disabled={loading}
             className="px-2 py-1.5 bg-blue-50 hover:bg-blue-100 disabled:bg-gray-100 text-blue-600 rounded text-xs"
           >
-            优化
+            {t.optimize}
           </button>
           <button
             onClick={() => optimizeText('simplify')}
             disabled={loading}
             className="px-2 py-1.5 bg-blue-50 hover:bg-blue-100 disabled:bg-gray-100 text-blue-600 rounded text-xs"
           >
-            简化
+            {t.simplify}
           </button>
           <button
             onClick={() => optimizeText('expand')}
             disabled={loading}
             className="px-2 py-1.5 bg-blue-50 hover:bg-blue-100 disabled:bg-gray-100 text-blue-600 rounded text-xs"
           >
-            扩展
+            {t.expand}
           </button>
           <button
             onClick={() => optimizeText('formal')}
             disabled={loading}
             className="px-2 py-1.5 bg-purple-50 hover:bg-purple-100 disabled:bg-gray-100 text-purple-600 rounded text-xs"
           >
-            正式
+            {t.formal}
           </button>
           <button
             onClick={() => optimizeText('casual')}
             disabled={loading}
             className="px-2 py-1.5 bg-purple-50 hover:bg-purple-100 disabled:bg-gray-100 text-purple-600 rounded text-xs"
           >
-            口语
+            {t.casual}
           </button>
           <button
             onClick={() => optimizeText('funny')}
             disabled={loading}
             className="px-2 py-1.5 bg-pink-50 hover:bg-pink-100 disabled:bg-gray-100 text-pink-600 rounded text-xs"
           >
-            搞笑
+            {t.funny}
           </button>
           <button
             onClick={() => optimizeText('humor')}
             disabled={loading}
             className="px-2 py-1.5 bg-pink-50 hover:bg-pink-100 disabled:bg-gray-100 text-pink-600 rounded text-xs"
           >
-            幽默
+            {t.humor}
           </button>
           <button
             onClick={() => optimizeText('blog')}
             disabled={loading}
             className="px-2 py-1.5 bg-green-50 hover:bg-green-100 disabled:bg-gray-100 text-green-600 rounded text-xs"
           >
-            博客
+            {t.blog}
           </button>
           <button
             onClick={() => optimizeText('media')}
             disabled={loading}
             className="px-2 py-1.5 bg-green-50 hover:bg-green-100 disabled:bg-gray-100 text-green-600 rounded text-xs"
           >
-            自媒体
+            {t.media}
           </button>
         </div>
 
@@ -749,7 +575,7 @@ pre { white-space: pre-wrap; background: #f9f9f9; padding: 10px; }
             onClick={() => setShowCustomModal(true)}
             className="w-full py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded text-xs"
           >
-            + 自定义优化方式
+            + {t.addCustomOptimization}
           </button>
         </div>
 
@@ -789,7 +615,7 @@ pre { white-space: pre-wrap; background: #f9f9f9; padding: 10px; }
       {optimizedText && (
         <div className="mb-4">
           <div className="flex justify-between items-center mb-1">
-            <label className="text-xs text-gray-500">优化后</label>
+            <label className="text-xs text-gray-500">{t.optimizedText}</label>
             <div className="flex gap-2">
               <button onClick={exportToTxt} className="text-xs px-2 py-1 bg-gray-100 rounded hover:bg-gray-200">TXT</button>
               <button onClick={exportToWord} className="text-xs px-2 py-1 bg-gray-100 rounded hover:bg-gray-200">Word</button>
@@ -808,7 +634,7 @@ pre { white-space: pre-wrap; background: #f9f9f9; padding: 10px; }
 
       {loading && (
         <div className="text-center py-4 text-gray-500">
-          优化中...
+          {t.optimizing}
         </div>
       )}
 
@@ -820,7 +646,7 @@ pre { white-space: pre-wrap; background: #f9f9f9; padding: 10px; }
           disabled={!optimizedText}
           className="flex-1 py-2 border border-gray-200 hover:bg-gray-50 disabled:bg-gray-100 text-gray-700 rounded-lg transition-colors"
         >
-          复制
+          {t.copy}
         </button>
         {onInsertAtCursor && (
           <button
@@ -832,7 +658,7 @@ pre { white-space: pre-wrap; background: #f9f9f9; padding: 10px; }
             disabled={!optimizedText}
             className="flex-1 py-2 bg-green-500 hover:bg-green-600 disabled:bg-green-300 text-white rounded-lg transition-colors"
           >
-            插入页面
+            {t.insertIntoPage}
           </button>
         )}
         <button
@@ -840,7 +666,7 @@ pre { white-space: pre-wrap; background: #f9f9f9; padding: 10px; }
           disabled={!optimizedText}
           className="flex-1 py-2 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-300 text-white rounded-lg transition-colors"
         >
-          {mode === 'selected' && originalText ? '替换原文' : '复制结果'}
+          {mode === 'selected' && originalText ? t.replaceOriginal : t.copyResult}
         </button>
       </div>
 
@@ -848,10 +674,10 @@ pre { white-space: pre-wrap; background: #f9f9f9; padding: 10px; }
       {showCustomModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-4 w-80 max-h-[80vh] overflow-y-auto">
-            <h3 className="text-lg font-semibold mb-3">添加自定义优化方式</h3>
+            <h3 className="text-lg font-semibold mb-3">{t.addCustomOptimization}</h3>
             <div className="space-y-3">
               <div>
-                <label className="block text-xs text-gray-500 mb-1">名称</label>
+                <label className="block text-xs text-gray-500 mb-1">{t.optimizationName}</label>
                 <input
                   type="text"
                   value={newCustomName}
@@ -861,7 +687,7 @@ pre { white-space: pre-wrap; background: #f9f9f9; padding: 10px; }
                 />
               </div>
               <div>
-                <label className="block text-xs text-gray-500 mb-1">提示词</label>
+                <label className="block text-xs text-gray-500 mb-1">{t.promptTemplate}</label>
                 <textarea
                   value={newCustomPrompt}
                   onChange={(e) => setNewCustomPrompt(e.target.value)}
@@ -879,13 +705,13 @@ pre { white-space: pre-wrap; background: #f9f9f9; padding: 10px; }
                   }}
                   className="flex-1 py-2 border border-gray-200 rounded-lg text-sm"
                 >
-                  取消
+                  {t.cancel}
                 </button>
                 <button
                   onClick={handleSaveCustomPrompt}
                   className="flex-1 py-2 bg-blue-500 text-white rounded-lg text-sm"
                 >
-                  保存
+                  {t.save}
                 </button>
               </div>
             </div>

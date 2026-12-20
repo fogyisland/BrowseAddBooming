@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useLanguage } from '../i18n'
 
 // 检查是否为内部页面
 const isInternalPage = (url: string): boolean => {
@@ -188,6 +189,7 @@ interface WhoisLookupProps {
 }
 
 export default function WhoisLookup({ onBack }: WhoisLookupProps) {
+  const { t } = useLanguage()
   const [whoisInfo, setWhoisInfo] = useState<WhoisInfo | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -444,14 +446,14 @@ export default function WhoisLookup({ onBack }: WhoisLookupProps) {
     <div className="p-4">
       <div className="flex items-center gap-3 mb-4">
         <button onClick={onBack} className="text-gray-500 hover:text-gray-700 text-xl">←</button>
-        <h2 className="text-lg font-semibold flex-1">Whois 查询</h2>
+        <h2 className="text-lg font-semibold flex-1">{t.whoisQueryTitle}</h2>
         <button
           onClick={handleRefreshCurrentPage}
           disabled={loading}
           className="px-3 py-1.5 bg-green-500 hover:bg-green-600 disabled:bg-gray-300 text-white text-sm rounded flex items-center gap-1"
-          title="刷新当前页面域名"
+          title={t.refreshCurrentPage}
         >
-          {loading ? '...' : '🔄 刷新'}
+          {loading ? '...' : '🔄 ' + t.refresh}
         </button>
       </div>
 
@@ -463,7 +465,7 @@ export default function WhoisLookup({ onBack }: WhoisLookupProps) {
             value={manualInput}
             onChange={(e) => setManualInput(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleLookup()}
-            placeholder="输入域名 (如 example.com)"
+            placeholder={t.inputDomain}
             className="flex-1 px-3 py-2 border border-gray-300 rounded text-sm"
           />
           <button
@@ -471,14 +473,14 @@ export default function WhoisLookup({ onBack }: WhoisLookupProps) {
             disabled={loading}
             className="px-4 py-2 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 text-white text-sm rounded"
           >
-            {loading ? '查询中...' : '查询'}
+            {loading ? t.querying : t.query}
           </button>
           {manualInput && (
             <button
               onClick={handleLookup}
               disabled={loading}
               className="px-3 py-2 bg-green-500 hover:bg-green-600 disabled:bg-gray-300 text-white text-sm rounded"
-              title="刷新最新数据"
+              title={t.refresh}
             >
               {loading ? '...' : '🔄'}
             </button>
@@ -511,19 +513,19 @@ export default function WhoisLookup({ onBack }: WhoisLookupProps) {
                   <span className="text-yellow-600">🏆</span>
                   {websiteRank.baiduWeight !== undefined && (
                     <>
-                      <span className="text-sm text-gray-600">百度权重:</span>
+                      <span className="text-sm text-gray-600">{t.baiduWeight}:</span>
                       <span className="font-bold text-lg text-orange-600">{websiteRank.baiduWeight}</span>
                     </>
                   )}
                   {websiteRank.rank && (
                     <>
-                      <span className="text-sm text-gray-600 ml-2">Alexa:</span>
+                      <span className="text-sm text-gray-600 ml-2">{t.alexaRank}:</span>
                       <span className="font-bold text-lg text-yellow-700">#{websiteRank.rank.toLocaleString()}</span>
                     </>
                   )}
                   {websiteRank.country && (
                     <span className={`px-2 py-0.5 text-xs rounded ${websiteRank.country === 'CN' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'}`}>
-                      {websiteRank.country === 'CN' ? '国内' : websiteRank.country}
+                      {websiteRank.country === 'CN' ? t.domestic : websiteRank.country}
                     </span>
                   )}
                 </div>
@@ -532,19 +534,19 @@ export default function WhoisLookup({ onBack }: WhoisLookupProps) {
 
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div className="p-2 bg-white rounded">
-                <div className="text-gray-500 text-xs">注册商</div>
+                <div className="text-gray-500 text-xs">{t.registrar}</div>
                 <div className="font-medium">{whoisInfo.registrar || '-'}</div>
               </div>
               <div className="p-2 bg-white rounded">
-                <div className="text-gray-500 text-xs">注册日期</div>
+                <div className="text-gray-500 text-xs">{t.registrationDate}</div>
                 <div className="font-medium">{formatDate(whoisInfo.registrationDate)}</div>
               </div>
               <div className="p-2 bg-white rounded">
-                <div className="text-gray-500 text-xs">到期日期</div>
+                <div className="text-gray-500 text-xs">{t.expirationDate}</div>
                 <div className="font-medium">{formatDate(whoisInfo.expirationDate)}</div>
               </div>
               <div className="p-2 bg-white rounded">
-                <div className="text-gray-500 text-xs">更新日期</div>
+                <div className="text-gray-500 text-xs">{t.updatedDate}</div>
                 <div className="font-medium">{formatDate(whoisInfo.updatedDate)}</div>
               </div>
             </div>
@@ -553,7 +555,7 @@ export default function WhoisLookup({ onBack }: WhoisLookupProps) {
           {/* DNS服务器 */}
           {whoisInfo.nameServers && whoisInfo.nameServers.length > 0 && (
             <div className="mb-4 p-3 bg-gray-50 rounded-lg border">
-              <h3 className="font-medium text-gray-700 mb-2">DNS 服务器</h3>
+              <h3 className="font-medium text-gray-700 mb-2">{t.dnsServers}</h3>
               <div className="flex flex-wrap gap-2">
                 {whoisInfo.nameServers.map((ns, i) => (
                   <span key={i} className="px-3 py-1.5 bg-white border rounded text-sm font-mono">
@@ -567,7 +569,7 @@ export default function WhoisLookup({ onBack }: WhoisLookupProps) {
           {/* 域名状态 */}
           {whoisInfo.status && whoisInfo.status.length > 0 && (
             <div className="mb-4 p-3 bg-gray-50 rounded-lg border">
-              <h3 className="font-medium text-gray-700 mb-2">域名状态</h3>
+              <h3 className="font-medium text-gray-700 mb-2">{t.domainStatus}</h3>
               <div className="flex flex-wrap gap-2">
                 {whoisInfo.status.map((status, i) => (
                   <span key={i} className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded">
@@ -581,19 +583,19 @@ export default function WhoisLookup({ onBack }: WhoisLookupProps) {
           {/* 注册人信息 */}
           {(whoisInfo.registrant?.organization || whoisInfo.registrant?.country) && (
             <div className="mb-4 p-3 bg-gray-50 rounded-lg border">
-              <h3 className="font-medium text-gray-700 mb-2">注册人信息</h3>
+              <h3 className="font-medium text-gray-700 mb-2">{t.registrantInfo}</h3>
               <div className="space-y-1 text-sm">
                 {whoisInfo.registrant?.organization && (
-                  <div><span className="text-gray-500">组织:</span> {whoisInfo.registrant.organization}</div>
+                  <div><span className="text-gray-500">{t.organization}:</span> {whoisInfo.registrant.organization}</div>
                 )}
                 {whoisInfo.registrant?.country && (
-                  <div><span className="text-gray-500">国家:</span> {whoisInfo.registrant.country}</div>
+                  <div><span className="text-gray-500">{t.country}:</span> {whoisInfo.registrant.country}</div>
                 )}
                 {whoisInfo.registrant?.state && (
-                  <div><span className="text-gray-500">省份:</span> {whoisInfo.registrant.state}</div>
+                  <div><span className="text-gray-500">{t.state}:</span> {whoisInfo.registrant.state}</div>
                 )}
                 {whoisInfo.registrant?.city && (
-                  <div><span className="text-gray-500">城市:</span> {whoisInfo.registrant.city}</div>
+                  <div><span className="text-gray-500">{t.city}:</span> {whoisInfo.registrant.city}</div>
                 )}
               </div>
             </div>
@@ -602,24 +604,24 @@ export default function WhoisLookup({ onBack }: WhoisLookupProps) {
           {/* 联系人信息 */}
           {(whoisInfo.adminContact?.email || whoisInfo.techContact?.email) && (
             <div className="mb-4 p-3 bg-gray-50 rounded-lg border">
-              <h3 className="font-medium text-gray-700 mb-2">联系人信息</h3>
+              <h3 className="font-medium text-gray-700 mb-2">{t.contactInfo}</h3>
               {whoisInfo.adminContact?.email && (
                 <div className="mb-2 pb-2 border-b">
-                  <div className="text-xs text-gray-500">管理员</div>
+                  <div className="text-xs text-gray-500">{t.adminContact}</div>
                   <div className="text-sm">{whoisInfo.adminContact.name || '-'}</div>
                   <div className="text-sm text-blue-600">{whoisInfo.adminContact.email}</div>
                 </div>
               )}
               {whoisInfo.techContact?.email && (
                 <div className="mb-2 pb-2 border-b">
-                  <div className="text-xs text-gray-500">技术联系人</div>
+                  <div className="text-xs text-gray-500">{t.techContact}</div>
                   <div className="text-sm">{whoisInfo.techContact.name || '-'}</div>
                   <div className="text-sm text-blue-600">{whoisInfo.techContact.email}</div>
                 </div>
               )}
               {whoisInfo.billingContact?.email && (
                 <div>
-                  <div className="text-xs text-gray-500">账单联系人</div>
+                  <div className="text-xs text-gray-500">{t.billingContact}</div>
                   <div className="text-sm">{whoisInfo.billingContact.name || '-'}</div>
                   <div className="text-sm text-blue-600">{whoisInfo.billingContact.email}</div>
                 </div>
@@ -632,7 +634,7 @@ export default function WhoisLookup({ onBack }: WhoisLookupProps) {
             onClick={handleShowRaw}
             className="w-full p-2 border border-gray-300 hover:bg-gray-50 rounded text-sm text-gray-600"
           >
-            {showRaw ? '隐藏原始数据' : '显示原始数据'}
+            {showRaw ? t.hideRawData : t.showRawData}
           </button>
 
           {/* 原始数据 */}
@@ -647,14 +649,14 @@ export default function WhoisLookup({ onBack }: WhoisLookupProps) {
       {/* 说明 */}
       {(!whoisInfo || error) && !loading && (
         <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-          <h3 className="font-medium text-gray-700 mb-2">使用说明</h3>
+          <h3 className="font-medium text-gray-700 mb-2">{t.whoisInstructions}</h3>
           <ul className="text-xs text-gray-600 space-y-1">
-            <li>• 查询域名的 Whois 注册信息</li>
-            <li>• 显示注册商、注册日期、到期日期</li>
-            <li>• 显示 DNS 服务器和域名状态</li>
-            <li>• 显示注册人和联系人信息（如果有）</li>
-            <li>• 自动获取当前页面域名</li>
-            <li>• 支持手动输入任意域名</li>
+            <li>• {t.whoisDescription}</li>
+            <li>• {t.registrarInfo}</li>
+            <li>• {t.dnsServers}</li>
+            <li>• {t.registrantInfo}</li>
+            <li>• {t.autoFetchCurrentPage}</li>
+            <li>• {t.manualInputSupported}</li>
           </ul>
         </div>
       )}

@@ -47,22 +47,25 @@ export default function SidePanel({
 }: SidePanelProps) {
   const { t } = useLanguage()
   const [view, setView] = useState<View>('home')
+  const [customIcon, setCustomIcon] = useState<string>('')
 
   useEffect(() => {
-    if (currentView === 'analysis') {
-      setView('analysis')
-    } else if (currentView === 'optimizer') {
-      setView('optimizer')
-    } else if (currentView === 'settings') {
-      setView('settings')
-    } else if (currentView === 'network') {
-      setView('network')
-    } else if (currentView === 'generator') {
-      setView('generator')
-    } else if (currentView === 'resource') {
-      setView('resource')
-    } else if (currentView === 'videosniffer') {
-      setView('videosniffer')
+    chrome.storage.local.get(['customIcon']).then((res) => {
+      if (res.customIcon) {
+        setCustomIcon(res.customIcon)
+      }
+    }).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    const validViews: View[] = [
+      'settings', 'analysis', 'optimizer', 'generator', 'network', 'resource',
+      'link', 'pageinfo', 'extractor', 'videosniffer', 'adminsniffer',
+      'securityanalyzer', 'urldecoder', 'emailheaderparser', 'domainlookup',
+      'whoislookup', 'dataparser'
+    ]
+    if (validViews.includes(currentView as View)) {
+      setView(currentView as View)
     }
   }, [currentView])
 
@@ -129,8 +132,12 @@ export default function SidePanel({
           <div className="p-4">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
-                  <span className="text-white text-lg">🤖</span>
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center overflow-hidden">
+                  {customIcon ? (
+                    <img src={customIcon} alt="Icon" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-white text-lg">🤖</span>
+                  )}
                 </div>
                 <div>
                   <h1 className="text-lg font-semibold text-gray-800">{t.aiAssistant}</h1>

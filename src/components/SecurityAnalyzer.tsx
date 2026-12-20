@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useLanguage } from '../i18n'
 
 interface SecurityFinding {
   category: 'info' | 'warning' | 'danger'
@@ -13,6 +14,7 @@ interface SecurityAnalyzerProps {
 }
 
 export default function SecurityAnalyzer({ onBack }: SecurityAnalyzerProps) {
+  const { t } = useLanguage()
   const [findings, setFindings] = useState<SecurityFinding[]>([])
   const [loading, setLoading] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
@@ -481,13 +483,13 @@ ${findingsText}
     <div className="p-4">
       <div className="flex items-center gap-3 mb-4">
         <button onClick={onBack} className="text-gray-500 hover:text-gray-700 text-xl">←</button>
-        <h2 className="text-lg font-semibold">页面安全分析</h2>
+        <h2 className="text-lg font-semibold">{t.securityAnalyzer}</h2>
         <button
           onClick={analyzeSecurity}
           disabled={loading}
           className="ml-auto px-3 py-1 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 text-white text-sm rounded"
         >
-          {loading ? '分析中...' : '重新分析'}
+          {loading ? t.analyzing : t.reSniff || '重新分析'}
         </button>
       </div>
 
@@ -499,7 +501,7 @@ ${findingsText}
 
       {analyzing && (
         <div className="mb-4 p-4 bg-blue-50 rounded-lg text-center">
-          <div className="animate-pulse text-blue-600">正在分析页面安全...</div>
+          <div className="animate-pulse text-blue-600">{t.analyzing}...</div>
         </div>
       )}
 
@@ -510,23 +512,23 @@ ${findingsText}
             <div className="text-lg font-semibold text-red-600">
               {findings.filter(f => f.category === 'danger').length}
             </div>
-            <div className="text-xs text-gray-500">高危</div>
+            <div className="text-xs text-gray-500">{t.highRisk || '高危'}</div>
           </div>
           <div className="p-2 bg-yellow-50 rounded text-center">
             <div className="text-lg font-semibold text-yellow-600">
               {findings.filter(f => f.category === 'warning').length}
             </div>
-            <div className="text-xs text-gray-500">中危</div>
+            <div className="text-xs text-gray-500">{t.mediumRisk || '中危'}</div>
           </div>
           <div className="p-2 bg-blue-50 rounded text-center">
             <div className="text-lg font-semibold text-blue-600">
               {findings.filter(f => f.category === 'info').length}
             </div>
-            <div className="text-xs text-gray-500">低危</div>
+            <div className="text-xs text-gray-500">{t.lowRisk || '低危'}</div>
           </div>
           <div className={`p-2 bg-gray-50 rounded text-center ${getRiskLevel().color}`}>
             <div className="text-lg font-semibold">{getRiskLevel().level}</div>
-            <div className="text-xs text-gray-500">风险等级</div>
+            <div className="text-xs text-gray-500">{t.riskLevel || '风险等级'}</div>
           </div>
         </div>
       )}
@@ -540,7 +542,7 @@ ${findingsText}
             className="w-full px-4 py-2 bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 disabled:from-gray-400 disabled:to-gray-400 text-white rounded-lg flex items-center justify-center gap-2"
           >
             <span>🤖</span>
-            {aiAnalyzing ? 'AI分析中...' : 'AI智能分析'}
+            {aiAnalyzing ? t.analyzing : t.aiIntelligentExtract || 'AI智能分析'}
           </button>
         </div>
       )}
@@ -567,7 +569,7 @@ ${findingsText}
                 <p className="text-xs mt-1 opacity-80">{finding.description}</p>
                 <details className="mt-2">
                   <summary className="text-xs cursor-pointer opacity-70 hover:opacity-100">
-                    查看详情
+                    {t.viewDetails || '查看详情'}
                   </summary>
                   <div className="mt-2 p-2 bg-white/50 rounded text-xs">
                     <p><strong>详情：</strong>{finding.detail}</p>
@@ -582,13 +584,13 @@ ${findingsText}
 
       {findings.length === 0 && !loading && !error && (
         <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-          <h3 className="font-medium text-gray-700 mb-2">使用说明</h3>
+          <h3 className="font-medium text-gray-700 mb-2">{'使用说明'}</h3>
           <ul className="text-xs text-gray-600 space-y-1">
-            <li>• 自动检测当前页面的安全风险</li>
-            <li>• 检测常见漏洞：XSS、CSRF、敏感信息泄露等</li>
-            <li>• 检查HTTP响应头安全配置</li>
-            <li>• 分析表单和Cookie安全</li>
-            <li>• 点击"AI智能分析"获取更详细的修复建议</li>
+            <li>• {'自动检测当前页面的安全风险'}</li>
+            <li>• {'检测常见漏洞：XSS、CSRF、敏感信息泄露等'}</li>
+            <li>• {'检查HTTP响应头安全配置'}</li>
+            <li>• {'分析表单和Cookie安全'}</li>
+            <li>• {'点击"AI智能分析"获取更详细的修复建议'}</li>
           </ul>
         </div>
       )}

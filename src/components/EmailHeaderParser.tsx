@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useLanguage } from '../i18n'
 
 interface EmailHeader {
   name: string
@@ -15,6 +16,7 @@ interface EmailHeaderParserProps {
 }
 
 export default function EmailHeaderParser({ onBack }: EmailHeaderParserProps) {
+  const { t } = useLanguage()
   const [parsedInfo, setParsedInfo] = useState<ParsedInfo[]>([])
   const [error, setError] = useState('')
   const [rawHeaders, setRawHeaders] = useState('')
@@ -411,7 +413,7 @@ export default function EmailHeaderParser({ onBack }: EmailHeaderParserProps) {
     <div className="p-4">
       <div className="flex items-center gap-3 mb-4">
         <button onClick={onBack} className="text-gray-500 hover:text-gray-700 text-xl">←</button>
-        <h2 className="text-lg font-semibold">邮件头解析</h2>
+        <h2 className="text-lg font-semibold">{t.emailHeaderTitle}</h2>
       </div>
 
       {error && (
@@ -429,7 +431,7 @@ export default function EmailHeaderParser({ onBack }: EmailHeaderParserProps) {
             onKeyPress={(e) => {
               if (e.key === 'Enter' && e.ctrlKey) handleManualParse()
             }}
-            placeholder="粘贴邮件头信息到这里...&#10;(支持 Ctrl+Enter 快速解析)"
+            placeholder={t.pasteEmailHeaders + '\n(Ctrl+Enter)'}
             className="flex-1 px-3 py-2 border border-gray-300 rounded text-sm h-24 resize-none"
           />
           <div className="flex flex-col gap-2">
@@ -437,13 +439,13 @@ export default function EmailHeaderParser({ onBack }: EmailHeaderParserProps) {
               onClick={handleManualParse}
               className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded"
             >
-              解析
+              {t.parse}
             </button>
             <button
               onClick={handlePaste}
               className="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white text-sm rounded"
             >
-              粘贴
+              {t.paste}
             </button>
           </div>
         </div>
@@ -452,11 +454,11 @@ export default function EmailHeaderParser({ onBack }: EmailHeaderParserProps) {
             onClick={runDebugAnalysis}
             className="w-full mb-2 px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded text-sm"
           >
-            🔧 开始Debug分析
+            🔧 {t.startDebugAnalysis}
           </button>
         )}
         <div className="text-xs text-gray-500">
-          提示：在邮件详情中查看"显示原始邮件"或"显示邮件头"来获取邮件头信息
+          {t.emailHeaderTip}
         </div>
       </div>
 
@@ -464,7 +466,7 @@ export default function EmailHeaderParser({ onBack }: EmailHeaderParserProps) {
       {security && !debugMode && (
         <div className="mb-4 p-4 bg-gray-50 rounded-lg border">
           <div className="flex items-center justify-between mb-2">
-            <span className="font-semibold">安全分析</span>
+            <span className="font-semibold">{t.securityAnalysis}</span>
             <span className={`font-bold ${security.color}`}>{security.level}</span>
           </div>
           {security.issues.map((issue, i) => (
@@ -482,7 +484,7 @@ export default function EmailHeaderParser({ onBack }: EmailHeaderParserProps) {
           onClick={() => setDebugMode(!debugMode)}
           className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium ${debugMode ? 'bg-purple-500 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`}
         >
-          {debugMode ? '🔧 Debug模式 (开启)' : '🔧 Debug模式'}
+          {debugMode ? '🔧 ' + t.debugModeOn : '🔧 ' + t.debugMode}
         </button>
       </div>
 

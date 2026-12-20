@@ -8,13 +8,23 @@ let requestId = 0
 let monitorTabId = null
 
 // 媒体文件扩展名
-const MEDIA_EXTENSIONS = ['.mp4', '.webm', '.m3u8', '.ts', '.flv', '.avi', '.mov', '.wmv', '.mp3', '.wav', '.ogg', '.aac', '.flac', '.m4a']
+const MEDIA_EXTENSIONS = ['.mp4', '.webm', '.m3u8', '.flv', '.avi', '.mov', '.wmv', '.mp3', '.wav', '.ogg', '.aac', '.flac', '.m4a']
+const MEDIA_URL_REGEX = /\.(mp4|webm|m3u8|flv|avi|mov|wmv|mp3|wav|ogg|aac|flac|m4a)(\?|#|$)/i
+const HLS_TS_REGEX = /\.ts(\?|#|$)/i
 
-// 检查URL是否为媒体文件
-function isMediaUrl(url) {
+// 检查URL是否为媒体文件（避免误匹配 TypeScript 等非媒体文件）
+function isMediaUrl(url, type) {
   if (!url) return false
+  if (type === 'media') return true
+  if (type === 'script' || type === 'stylesheet' || type === 'document' || type === 'font' || type === 'image') {
+    return false
+  }
   const lowerUrl = url.toLowerCase()
-  return MEDIA_EXTENSIONS.some(ext => lowerUrl.includes(ext))
+  if (MEDIA_URL_REGEX.test(lowerUrl)) return true
+  if (HLS_TS_REGEX.test(lowerUrl) && (lowerUrl.includes('segment') || lowerUrl.includes('hls') || lowerUrl.includes('chunk') || lowerUrl.includes('m3u8') || type === 'xmlhttprequest' || type === 'other')) {
+    return true
+  }
+  return MEDIA_EXTENSIONS.some(ext => lowerUrl.endsWith(ext))
 }
 
 // 初始化时从存储加载状态
@@ -42,12 +52,17 @@ async function initNetworkMonitor() {
 // 立即初始化
 initNetworkMonitor()
 
-// 注册监听器
+// 注册监听器（先移除防重复，并带上 responseHeaders 获取真实 Content-Length）
 function registerListeners() {
-  // 使用 Manifest V3 兼容的方式
+  try {
+    chrome.webRequest.onCompleted.removeListener(monitorRequest)
+    chrome.webRequest.onErrorOccurred.removeListener(monitorErrorRequest)
+  } catch (e) {}
+
   chrome.webRequest.onCompleted.addListener(
     monitorRequest,
-    { urls: ['<all_urls>'] }
+    { urls: ['<all_urls>'] },
+    ['responseHeaders']
   )
   chrome.webRequest.onErrorOccurred.addListener(
     monitorErrorRequest,
@@ -158,7 +173,7 @@ function monitorRequest(details) {
   networkStats.totalSize += size
 
   // 单独统计媒体文件大小
-  if (isMediaUrl(details.url)) {
+  if (isMediaUrl(details.url, details.type)) {
     networkStats.mediaSize += size
   }
 
@@ -233,16 +248,8 @@ async function startNetworkMonitor(tabId) {
   networkStats = { total: 0, success: 0, failed: 0, totalSize: 0, mediaSize: 0 }
   requestId = 0
 
-  // 监听网络请求 - 使用 Manifest V3 兼容方式
-  chrome.webRequest.onCompleted.addListener(
-    monitorRequest,
-    { urls: ['<all_urls>'] }
-  )
-
-  chrome.webRequest.onErrorOccurred.addListener(
-    monitorErrorRequest,
-    { urls: ['<all_urls>'] }
-  )
+  // 监听网络请求 - 复用注册逻辑（含 responseHeaders）
+  registerListeners()
 
   await saveRequestsToStorage()
 
@@ -382,10 +389,11 @@ async function checkUrlsStatus(urls) {
 
 // 监听来自popup/sidepanel的消息
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  // 处理选中文本变化
-  if (message.type === 'SELECTION_CHANGED') {
+  // 处理选中文本变化（兼容 NEW_SELECTION_DETECTED 与 SELECTION_CHANGED）
+  if ((message.type === 'SELECTION_CHANGED' || message.type === 'NEW_SELECTION_DETECTED') && message.data) {
     chrome.storage.local.set({
       currentSelection: message.data.text,
+      currentSelectionTitle: message.data.title || '',
       currentSelectionUrl: message.data.url,
       currentSelectionTimestamp: message.data.timestamp
     })
@@ -413,7 +421,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 async function handleSidePanelToggle(enable) {
   try {
     const [currentTab] = await chrome.tabs.query({ active: true, currentWindow: true })
-    console.log('handleSidePanelToggle, tab:', currentTab, 'enable:', enable)
     if (!currentTab?.id) return
 
     if (enable) {
@@ -422,7 +429,6 @@ async function handleSidePanelToggle(enable) {
         path: 'sidepanel.html',
         enabled: true
       })
-      console.log('Side panel enabled - click extension icon to view')
     } else {
       await chrome.sidePanel.setOptions({
         tabId: currentTab.id,
@@ -436,8 +442,14 @@ async function handleSidePanelToggle(enable) {
 
 // 监听快捷键命令
 chrome.commands.onCommand.addListener(async (command) => {
-  if (command === 'analyze-page' || command === 'optimize-text') {
-    chrome.action.openPopup()
+  const viewMap = {
+    'analyze-page': 'analysis',
+    'optimize-text': 'optimizer'
+  }
+  const targetView = viewMap[command]
+  if (targetView) {
+    await chrome.storage.local.set({ pendingView: targetView, pendingViewTimestamp: Date.now() })
+    chrome.action.openPopup().catch(() => {})
   }
 })
 
@@ -484,9 +496,12 @@ chrome.runtime.onInstalled.addListener(() => {
   }).catch(console.error)
 })
 
-// 启动时也创建右键菜单
+// 启动时创建右键菜单并确保侧边栏默认关闭
 chrome.runtime.onStartup.addListener(() => {
   createContextMenus()
+  chrome.sidePanel?.setOptions({
+    enabled: false
+  }).catch(console.error)
 })
 
 // 处理右键菜单点击
@@ -565,35 +580,19 @@ chrome.contextMenus?.onClicked.addListener(async (info, tab) => {
     }
   }
 
-  try {
-    if (info.menuItemId === 'analyze-page') {
+  const menuViewMap = {
+    'analyze-page': 'analysis',
+    'optimize-selection': 'optimizer',
+    'generate-text': 'generator',
+    'open-settings': 'settings'
+  }
+  const targetView = menuViewMap[info.menuItemId]
+  if (targetView) {
+    try {
+      await chrome.storage.local.set({ pendingView: targetView, pendingViewTimestamp: Date.now() })
       chrome.action.openPopup()
-    } else if (info.menuItemId === 'optimize-selection') {
-      chrome.action.openPopup()
-    } else if (info.menuItemId === 'generate-text') {
-      chrome.action.openPopup()
-    } else if (info.menuItemId === 'open-settings') {
-      chrome.action.openPopup()
+    } catch (e) {
+      console.error('Menu action error:', e)
     }
-  } catch (e) {
-    console.error('Menu action error:', e)
   }
 })
-
-// 启动时确保侧边栏关闭
-chrome.runtime.onStartup.addListener(() => {
-  chrome.sidePanel?.setOptions({
-    enabled: false
-  }).catch(console.error)
-})
-
-// 定期检查并关闭侧边栏（每5秒检查一次）
-setInterval(() => {
-  chrome.storage.local.get(['sidePanelEnabled']).then(result => {
-    if (!result.sidePanelEnabled) {
-      chrome.sidePanel?.setOptions({
-        enabled: false
-      }).catch(() => {})
-    }
-  }).catch(() => {})
-}, 5000)

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useLanguage } from '../i18n'
 
 interface VideoInfo {
   url: string
@@ -12,6 +13,7 @@ interface VideoSnifferProps {
 }
 
 export default function VideoSniffer({ onBack }: VideoSnifferProps) {
+  const { t } = useLanguage()
   const [videos, setVideos] = useState<VideoInfo[]>([])
   const [loading, setLoading] = useState(false)
   const [sniffing, setSniffing] = useState(false)
@@ -63,19 +65,17 @@ export default function VideoSniffer({ onBack }: VideoSnifferProps) {
         console.log('No network data available')
       }
 
-      // 如果找到网络请求中的媒体，先显示这些
-      if (networkMediaUrls.length > 0) {
-        setVideos(networkMediaUrls)
-        setLoading(false)
-        setSniffing(false)
-        return
-      }
-
-      // 如果没有网络请求数据，继续页面嗅探
-
+      // 如果没有网络请求数据，继续页面嗅探（有网络数据时也继续合并 DOM 结果，避免遗漏）
       if (tab.url?.startsWith('chrome://')) {
+        if (networkMediaUrls.length > 0) {
+          setVideos(networkMediaUrls)
+          setLoading(false)
+          setSniffing(false)
+          return
+        }
         setError('无法分析 Chrome 内部页面')
         setLoading(false)
+        setSniffing(false)
         return
       }
 
@@ -517,13 +517,23 @@ export default function VideoSniffer({ onBack }: VideoSnifferProps) {
         }
       }
 
-      setVideos(foundVideos)
+      // 合并网络请求与 DOM 嗅探结果并去重
+      const seenUrls = new Set<string>()
+      const mergedVideos: VideoInfo[] = []
+      for (const item of [...networkMediaUrls, ...foundVideos]) {
+        if (!seenUrls.has(item.url)) {
+          seenUrls.add(item.url)
+          mergedVideos.push(item)
+        }
+      }
+
+      setVideos(mergedVideos)
       setIsYouTube(!!isYT)
 
       // isBT 已在上面定义
       setIsBilibili(!!(tab.url?.includes('bilibili.com') || tab.url?.includes('b23.tv')))
 
-      if (foundVideos.length === 0) {
+      if (mergedVideos.length === 0) {
         if (isYT) {
           setError('YouTube 视频地址已加密，建议使用 yt-dlp 下载')
         } else if (isBT) {
@@ -613,13 +623,13 @@ export default function VideoSniffer({ onBack }: VideoSnifferProps) {
     <div className="p-4">
       <div className="flex items-center gap-3 mb-4">
         <button onClick={onBack} className="text-gray-500 hover:text-gray-700 text-xl">←</button>
-        <h2 className="text-lg font-semibold">视频地址嗅探</h2>
+        <h2 className="text-lg font-semibold">{t.videoSniffer}</h2>
         <button
           onClick={sniffVideos}
           disabled={loading}
           className="ml-auto px-3 py-1 bg-red-500 hover:bg-red-600 disabled:bg-gray-300 text-white text-sm rounded"
         >
-          {loading ? '嗅探中...' : '重新嗅探'}
+          {loading ? t.sniffing : t.reSniff}
         </button>
       </div>
 
@@ -634,15 +644,15 @@ export default function VideoSniffer({ onBack }: VideoSnifferProps) {
         <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
           <div className="flex items-center gap-2 mb-2">
             <span className="text-lg">🔴</span>
-            <span className="font-medium text-red-800">YouTube 视频提示</span>
+            <span className="font-medium text-red-800">{t.youtubeTips}</span>
           </div>
           <ul className="text-xs text-red-700 space-y-1">
-            <li>• YouTube 视频使用加密签名保护，无法直接获取原始地址</li>
-            <li>• 推荐使用 <strong>yt-dlp</strong> 下载（最强大）</li>
-            <li>• 安装: <code className="bg-red-100 px-1 rounded">pip install yt-dlp</code></li>
+            <li>• {t.videoEncrypted || 'YouTube 视频使用加密签名保护，无法直接获取原始地址'}</li>
+            <li>• {t.recommendYtDlp || '推荐使用'} <strong>yt-dlp</strong> {t.recommendYtDlp ? '' : '下载（最强大）'}</li>
+            <li>• {t.ytDlpInstall || '安装'}: <code className="bg-red-100 px-1 rounded">pip install yt-dlp</code></li>
             <li>• Windows: 下载 yt-dlp.exe 放到 PATH 环境变量目录</li>
-            <li>• 付费/年龄限制视频需要Cookie: <code className="bg-red-100 px-1 rounded">--cookies-from-browser chrome</code></li>
-            <li className="mt-2 font-medium">备用方案:</li>
+            <li>• {t.paidAgeRestricted || '付费/年龄限制视频需要Cookie'}: <code className="bg-red-100 px-1 rounded">--cookies-from-browser chrome</code></li>
+            <li className="mt-2 font-medium">{t.alternativeSolution || '备用方案'}:</li>
             <li>• <a href="https://y2mate.com" target="_blank" rel="noopener noreferrer" className="underline">y2mate.com</a> - 在线解析下载</li>
             <li>• <a href="https://github.com/yt-dlp/yt-dlp" target="_blank" rel="noopener noreferrer" className="underline">yt-dlp GitHub</a> - 获取最新版本</li>
           </ul>
@@ -654,12 +664,12 @@ export default function VideoSniffer({ onBack }: VideoSnifferProps) {
         <div className="mb-4 p-3 bg-purple-50 border border-purple-200 rounded-lg">
           <div className="flex items-center gap-2 mb-2">
             <span className="text-lg">🟣</span>
-            <span className="font-medium text-purple-800">B站 视频提示</span>
+            <span className="font-medium text-purple-800">{t.bilibiliTips}</span>
           </div>
           <ul className="text-xs text-purple-700 space-y-1">
-            <li>• B站使用 DASH 流媒体技术，视频分段存储</li>
+            <li>• {t.dashStream || 'B站使用 DASH 流媒体技术，视频分段存储'}</li>
             <li>• 视频地址可能有防盗链限制，直接访问可能失败</li>
-            <li>• 推荐使用 <strong>yt-dlp</strong> 下载（支持B站）</li>
+            <li>• {t.recommendYtDlp || '推荐使用'} <strong>yt-dlp</strong> {t.recommendYtDlp ? '' : '下载（支持B站）'}</li>
             <li>• 安装 yt-dlp: <code className="bg-purple-100 px-1 rounded">pip install yt-dlp</code></li>
             <li>• 下载命令: <code className="bg-purple-100 px-1 rounded">yt-dlp "B站视频URL"</code></li>
             <li>• 也可使用 <strong>you-get</strong>: <code className="bg-purple-100 px-1 rounded">you-get "URL"</code></li>
@@ -669,7 +679,7 @@ export default function VideoSniffer({ onBack }: VideoSnifferProps) {
 
       {sniffing && (
         <div className="mb-4 p-4 bg-blue-50 rounded-lg text-center">
-          <div className="animate-pulse text-blue-600">正在嗅探视频地址...</div>
+          <div className="animate-pulse text-blue-600">{t.sniffing}...</div>
         </div>
       )}
 
@@ -678,7 +688,7 @@ export default function VideoSniffer({ onBack }: VideoSnifferProps) {
         <div className="mb-4 grid grid-cols-3 gap-2">
           <div className="p-2 bg-gray-50 rounded text-center">
             <div className="text-lg font-semibold text-gray-800">{videos.length}</div>
-            <div className="text-xs text-gray-500">视频数</div>
+            <div className="text-xs text-gray-500">{t.videoCount}</div>
           </div>
           <div className="p-2 bg-gray-50 rounded text-center">
             <div className="text-lg font-semibold text-gray-800">
@@ -712,13 +722,13 @@ export default function VideoSniffer({ onBack }: VideoSnifferProps) {
                 onClick={() => copyUrl(video.url)}
                 className="px-2 py-1 text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 rounded"
               >
-                复制
+                {t.copy}
               </button>
               <button
                 onClick={() => openUrl(video.url)}
                 className="px-2 py-1 text-xs bg-green-100 hover:bg-green-200 text-green-700 rounded"
               >
-                打开
+                {'打开'}
               </button>
             </div>
           </div>
@@ -728,9 +738,9 @@ export default function VideoSniffer({ onBack }: VideoSnifferProps) {
       {/* 使用说明 */}
       {videos.length === 0 && !loading && !error && (
         <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-          <h3 className="font-medium text-gray-700 mb-2">使用说明</h3>
+          <h3 className="font-medium text-gray-700 mb-2">{t.videoInstructions || '使用说明'}</h3>
           <ul className="text-xs text-gray-600 space-y-1">
-            <li>• 自动扫描页面中的 video 标签和嵌入的视频</li>
+            <li>• {t.videoInstructions || '自动扫描页面中的 video 标签和嵌入的视频'}</li>
             <li>• 查找 m3u8 播放列表地址</li>
             <li>• 解析页面脚本中的视频 URL</li>
             <li>• 适用于 B站、抖音等主流视频平台</li>

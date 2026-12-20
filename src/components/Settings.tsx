@@ -67,7 +67,7 @@ export default function Settings({ onBack }: SettingsProps) {
       return
     }
 
-    if (file.size > 200 * 102) {
+    if (file.size > 200 * 1024) {
       alert('图片大小不能超过200KB')
       return
     }
@@ -93,10 +93,13 @@ export default function Settings({ onBack }: SettingsProps) {
 
   const loadSettings = async () => {
     try {
-      const result = await chrome.storage.local.get(['modelSettings'])
+      const result = await chrome.storage.local.get(['modelSettings', 'customIcon'])
       if (result.modelSettings) {
         setSettings(result.modelSettings)
         setExpandedModelId(result.modelSettings.defaultModelId || result.modelSettings.models[0]?.id || null)
+      }
+      if (result.customIcon) {
+        setIconPreview(result.customIcon)
       }
     } catch (error) {
       console.error('Failed to load settings:', error)

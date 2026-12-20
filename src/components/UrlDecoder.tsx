@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useLanguage } from '../i18n'
 
 interface DecodedUrl {
   original: string
@@ -12,6 +13,7 @@ interface UrlDecoderProps {
 }
 
 export default function UrlDecoder({ onBack }: UrlDecoderProps) {
+  const { t } = useLanguage()
   const [decodedUrls, setDecodedUrls] = useState<DecodedUrl[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -276,13 +278,13 @@ export default function UrlDecoder({ onBack }: UrlDecoderProps) {
     <div className="p-4">
       <div className="flex items-center gap-3 mb-4">
         <button onClick={onBack} className="text-gray-500 hover:text-gray-700 text-xl">←</button>
-        <h2 className="text-lg font-semibold">逆向还原网址</h2>
+        <h2 className="text-lg font-semibold">{t.urlDecoder}</h2>
         <button
           onClick={scanUrls}
           disabled={loading}
           className="ml-auto px-3 py-1 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 text-white text-sm rounded"
         >
-          {loading ? '分析中...' : '重新分析'}
+          {loading ? t.analyzing : t.reSniff || '重新分析'}
         </button>
       </div>
 
@@ -294,7 +296,7 @@ export default function UrlDecoder({ onBack }: UrlDecoderProps) {
 
       {loading && (
         <div className="mb-4 p-4 bg-blue-50 rounded-lg text-center">
-          <div className="animate-pulse text-blue-600">正在分析页面中的编码链接...</div>
+          <div className="animate-pulse text-blue-600">{t.analyzing}...</div>
         </div>
       )}
 
@@ -306,14 +308,14 @@ export default function UrlDecoder({ onBack }: UrlDecoderProps) {
             value={manualInput}
             onChange={(e) => setManualInput(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleManualDecode()}
-            placeholder="输入需要解码的URL或编码字符串..."
+            placeholder={'输入需要解码的URL或编码字符串...'}
             className="flex-1 px-3 py-2 border border-gray-300 rounded text-sm"
           />
           <button
             onClick={handleManualDecode}
             className="px-4 py-2 bg-green-500 hover:bg-green-600 text-white text-sm rounded"
           >
-            解码
+            {t.decode || '解码'}
           </button>
         </div>
         <div className="mt-2 text-xs text-gray-500">
@@ -328,19 +330,19 @@ export default function UrlDecoder({ onBack }: UrlDecoderProps) {
             <div className="text-lg font-semibold text-green-600">
               {decodedUrls.filter(d => d.valid).length}
             </div>
-            <div className="text-xs text-gray-500">有效解码</div>
+            <div className="text-xs text-gray-500">{t.validDecoded || '有效解码'}</div>
           </div>
           <div className="p-2 bg-yellow-50 rounded text-center">
             <div className="text-lg font-semibold text-yellow-600">
               {decodedUrls.filter(d => !d.valid && d.decoded).length}
             </div>
-            <div className="text-xs text-gray-500">部分解码</div>
+            <div className="text-xs text-gray-500">{t.partialDecoded || '部分解码'}</div>
           </div>
           <div className="p-2 bg-blue-50 rounded text-center">
             <div className="text-lg font-semibold text-blue-600">
               {decodedUrls.length}
             </div>
-            <div className="text-xs text-gray-500">总计</div>
+            <div className="text-xs text-gray-500">{t.total || '总计'}</div>
           </div>
         </div>
       )}
@@ -355,16 +357,16 @@ export default function UrlDecoder({ onBack }: UrlDecoderProps) {
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-medium text-gray-600">{item.method}</span>
               {item.valid && (
-                <span className="px-2 py-0.5 bg-green-500 text-white text-xs rounded">有效</span>
+                <span className="px-2 py-0.5 bg-green-500 text-white text-xs rounded">{'有效'}</span>
               )}
             </div>
 
-            <div className="text-xs text-gray-500 mb-1">原始:</div>
+            <div className="text-xs text-gray-500 mb-1">{t.original || '原始'}:</div>
             <div className="text-xs font-mono text-gray-700 break-all bg-white p-2 rounded mb-2">
               {item.original}
             </div>
 
-            <div className="text-xs text-gray-500 mb-1">解码后:</div>
+            <div className="text-xs text-gray-500 mb-1">{'解码后'}:</div>
             <div className="flex items-center gap-2">
               <div className={`flex-1 text-sm font-mono break-all p-2 rounded ${item.valid ? 'bg-white text-green-700' : 'bg-white text-yellow-700'}`}>
                 {item.decoded}
@@ -373,7 +375,7 @@ export default function UrlDecoder({ onBack }: UrlDecoderProps) {
                 onClick={() => copyUrl(item.decoded)}
                 className="px-2 py-1 bg-blue-500 hover:bg-blue-600 text-white text-xs rounded whitespace-nowrap"
               >
-                复制
+                {t.copy}
               </button>
             </div>
           </div>
@@ -382,18 +384,18 @@ export default function UrlDecoder({ onBack }: UrlDecoderProps) {
 
       {decodedUrls.length === 0 && !loading && !error && (
         <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-          <h3 className="font-medium text-gray-700 mb-2">使用说明</h3>
+          <h3 className="font-medium text-gray-700 mb-2">{'使用说明'}</h3>
           <ul className="text-xs text-gray-600 space-y-1">
-            <li>• 自动扫描页面中的编码链接</li>
-            <li>• 支持常见编码格式解码：</li>
+            <li>• {'自动扫描页面中的编码链接'}</li>
+            <li>• {'支持常见编码格式解码'}:</li>
             <li>  - URL编码 (%3A, %2F 等)</li>
             <li>  - Base64编码</li>
             <li>  - Hex编码</li>
             <li>  - Unicode编码</li>
             <li>  - 跳转链接 (url=, target= 等)</li>
             <li>  - 字符位移加密</li>
-            <li>• 支持手动输入解码</li>
-            <li>• 点击复制解码后的URL</li>
+            <li>• {'支持手动输入解码'}</li>
+            <li>• {'点击复制解码后的URL'}</li>
           </ul>
         </div>
       )}

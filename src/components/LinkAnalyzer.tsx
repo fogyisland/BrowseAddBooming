@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { useLanguage } from '../i18n'
 
 interface LinkInfo {
   url: string
@@ -21,6 +22,7 @@ interface LinkAnalyzerProps {
 }
 
 export default function LinkAnalyzer({ onBack, pageUrl }: LinkAnalyzerProps) {
+  const { t } = useLanguage()
   const [links, setLinks] = useState<LinkInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [domainCount, setDomainCount] = useState<Record<string, number>>({})
@@ -363,31 +365,31 @@ ${linkSummary}
     <div className="p-4">
       <div className="flex items-center gap-3 mb-4">
         <button onClick={onBack} className="text-gray-500 hover:text-gray-700 text-xl">←</button>
-        <h2 className="text-lg font-semibold">外链分析</h2>
+        <h2 className="text-lg font-semibold">{t.linkAnalyzerTitle || t.linkAnalyzer}</h2>
         <button
           onClick={() => {
             analyzeLinks()
           }}
           disabled={loading}
           className="p-2 hover:bg-gray-100 rounded-lg text-gray-500"
-          title="刷新分析"
+          title={t.refreshAnalysis}
         >
           🔄
         </button>
       </div>
 
       {loading ? (
-        <div className="text-center py-8 text-gray-500">分析中...</div>
+        <div className="text-center py-8 text-gray-500">{t.analyzing}</div>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 mb-4">
             <div className="bg-blue-50 rounded-lg p-3">
               <div className="text-2xl font-bold text-blue-600">{links.length}</div>
-              <div className="text-xs text-gray-600">外链总数</div>
+              <div className="text-xs text-gray-600">{t.externalLinkTotal}</div>
             </div>
             <div className="bg-green-50 rounded-lg p-3">
               <div className="text-2xl font-bold text-green-600">{Object.keys(domainCount).length}</div>
-              <div className="text-xs text-gray-600">涉及域名</div>
+              <div className="text-xs text-gray-600">{t.domainCount}</div>
             </div>
           </div>
 
@@ -397,13 +399,13 @@ ${linkSummary}
               onClick={() => setShowNetwork(false)}
               className={`flex-1 py-1.5 rounded text-sm ${!showNetwork ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-600'}`}
             >
-              分布图
+              {t.distributionChart}
             </button>
             <button
               onClick={() => setShowNetwork(true)}
               className={`flex-1 py-1.5 rounded text-sm ${showNetwork ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-600'}`}
             >
-              网络图
+              {t.networkChart}
             </button>
           </div>
 
@@ -418,17 +420,17 @@ ${linkSummary}
                 {aiAnalyzing ? (
                   <>
                     <span className="animate-spin">⏳</span>
-                    AI分析中...
+                    {t.analyzing}...
                   </>
                 ) : (
                   <>
                     <span>🤖</span>
-                    AI智能分析
+                    {t.aiIntelligentAnalysis}
                   </>
                 )}
               </button>
               {models.length === 0 && (
-                <p className="text-xs text-gray-500 mt-1 text-center">请先在设置中配置AI模型</p>
+                <p className="text-xs text-gray-500 mt-1 text-center">{'请先在设置中配置AI模型'}</p>
               )}
             </div>
           )}
@@ -436,7 +438,7 @@ ${linkSummary}
           {/* AI分析结果 */}
           {aiResult && (
             <div className="mb-4 p-3 bg-purple-50 rounded-lg">
-              <h4 className="text-sm font-medium text-purple-700 mb-2">AI分析结果</h4>
+              <h4 className="text-sm font-medium text-purple-700 mb-2">{t.aiAnalyze} {'结果'}</h4>
               <p className="text-xs text-gray-700 whitespace-pre-wrap">{aiResult}</p>
             </div>
           )}
@@ -457,7 +459,7 @@ ${linkSummary}
 
           {/* 外链列表 */}
           <div className="mt-4">
-            <h3 className="text-sm font-medium text-gray-700 mb-2">外链列表</h3>
+            <h3 className="text-sm font-medium text-gray-700 mb-2">{t.externalLinkList}</h3>
             <div className="max-h-48 overflow-y-auto space-y-1">
               {links.slice(0, 30).map((link, index) => (
                 <div key={index} className="p-2 bg-gray-50 rounded text-xs">
@@ -467,7 +469,7 @@ ${linkSummary}
               ))}
               {links.length > 30 && (
                 <div className="text-center text-gray-500 text-sm py-2">
-                  还有 {links.length - 30} 个外链...
+                  {t.moreExternalLinks || `还有 ${links.length - 30} 个外链...`}
                 </div>
               )}
             </div>
